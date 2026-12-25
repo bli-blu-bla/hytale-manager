@@ -40,7 +40,7 @@ class settings extends Controller
     public function idle()
     {
         $enabled = request()->boolean('enabled');
-        $this->idle->save($enabled, (int) request()->string('minutes'));
+        $this->idle->save($enabled, (int) request()->string('minutes'), request()->boolean('wake'));
         return ['message' => $enabled ? 'Energiesparmodus ist an.' : 'Energiesparmodus ist aus.'];
     }
 }

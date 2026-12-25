@@ -90,10 +90,13 @@ Updates suchen“ wieder. Verhindert eine Mod den Serverstart, nennt die Übersi
 **Server-Updates** lädt Hytales offizieller Downloader. Beim ersten Mal führt die Seite „Updates“ durch die Anmeldung. Liegt
 im Serverordner schon ein `hytale-downloader-linux-amd64` mit Anmeldung, wird er übernommen.
 
-Nichts davon läuft von selbst: Das Dashboard sucht nach neuen Versionen, installiert wird nur per Klick.
+Nichts davon läuft von selbst: Das Dashboard sucht nach neuen Versionen, installiert wird nur per Klick (oder beim
+nächsten Start, wenn schon ein Update bereitliegt).
 
 **Energiesparmodus** (Einstellungen, anfangs aus): stoppt den Server, wenn eine einstellbare Zeit lang niemand online war.
-Gestartet wird er wieder per Klick, ein Beitrittsversuch weckt ihn nicht.
+Auf Wunsch weckt ihn ein Beitrittsversuch wieder: Der erste schlägt fehl, etwa 15 Sekunden später klappt es. Solange der
+Server schläft, horcht das Dashboard dafür auf seinem Port. Portscanner wecken ihn in der Regel nicht, die Whitelist lässt
+sich vor dem Start aber nicht prüfen. Liegt ein Update bereit, wird es beim Wecken installiert, ohne vorheriges Backup.
 
 Im Serverordner legt das Dashboard zwei Ordner an: `backups/` und `updater/` (vorige Version von Server und Mods).
 
@@ -109,5 +112,6 @@ npm run icons    # nach neuen Icons in scripts/icons.mjs
 - `src/Hytale/`: Serverordner, Logauswertung (Spieler, „fertig gestartet“), Aktionen
 - `src/Mods/`: CurseForge und die Dateien in `Server/mods`
 - `src/Jobs/`: lange Vorgänge im procd-Prozess `job`, damit sie Stopps und geschlossene Tabs überstehen
+- `src/Wake/`: erkennt Beitrittsversuche, während der Server schläft
 - `src/Procd/`: Client für die procd-API
 - `var/` ist jederzeit löschbar (meldet alle ab), `storage/` enthält das Passwort als Hash

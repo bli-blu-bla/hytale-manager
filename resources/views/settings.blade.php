@@ -27,17 +27,21 @@
     <button class="btn btn-primary" :disabled="$store.actions.locked" x-text="$store.actions.busy ? 'Speichert' : 'Speichern'">Speichern</button>
 </form>
 
-<form class="mt-12 max-w-2xl" x-data="{ data: @js(['enabled' => (bool) $idle['enabled'], 'minutes' => (string) $idle['minutes']]) }"
+<form class="mt-12 max-w-2xl" x-data="{ data: @js(['enabled' => (bool) $idle['enabled'], 'minutes' => (string) $idle['minutes'], 'wake' => (bool) $idle['wake']]) }"
       x-on:submit.prevent="$store.actions.send('/settings/idle', data)">
     <h2 class="section-title">Energiesparmodus</h2>
     <label class="flex items-start gap-3"><input type="checkbox" class="checkbox mt-1" x-model="data.enabled" aria-describedby="idle-hint">Server stoppen, wenn niemand online ist</label>
-    <p id="idle-hint" class="mt-1.5 text-dim">Die Welten werden vorher gespeichert. Danach kann niemand beitreten, bis du den Server im Dashboard wieder startest.</p>
+    <p id="idle-hint" class="mt-1.5 text-dim">Die Welten werden vorher gespeichert.</p>
     <div class="form-row mt-6" x-show="data.enabled">
         <label for="idle_minutes">Stoppen nach</label>
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
             <input id="idle_minutes" type="number" min="{{ \App\Hytale\IdleStop::MIN }}" max="{{ \App\Hytale\IdleStop::MAX }}" class="field w-28" x-model="data.minutes" :required="data.enabled" :disabled="!data.enabled" aria-describedby="idle-unit">
             <span id="idle-unit" class="text-dim">Minuten ohne Spieler</span>
         </div>
+    </div>
+    <div class="mt-6" x-show="data.enabled">
+        <label class="flex items-start gap-3"><input type="checkbox" class="checkbox mt-1" x-model="data.wake" aria-describedby="wake-hint">Bei einem Beitrittsversuch wieder starten</label>
+        <p id="wake-hint" class="mt-1.5 text-dim" x-text="data.wake ? 'Der erste Versuch weckt den Server nur und schlägt fehl. Etwa 15 Sekunden später klappt es.' : 'Ohne das kann niemand beitreten, bis du den Server im Dashboard wieder startest.'"></p>
     </div>
     <button class="btn btn-primary mt-6" :disabled="$store.actions.busy" x-text="$store.actions.busy ? 'Speichert' : 'Speichern'">Speichern</button>
 </form>

@@ -18,8 +18,9 @@ restart = true
 key = "hytale"
 # Always port 5520 in here; HYTALE_PORT is the one published by compose.yaml.
 cmd = 'cd "$HYTALE_DIR" && exec ./start.sh $HYTALE_ARGS'
-# Only started from the dashboard: every start installs an update that has
-# been downloaded, so neither a boot nor a crash may start the server.
+# Started from the dashboard only: every start installs an update that has
+# been downloaded, so neither a boot nor a crash may start the server. The one
+# exception is somebody joining while power saving has it stopped (idle, below).
 autostart = false
 restart = false
 console = true
@@ -39,7 +40,8 @@ autostart = false
 
 [[process]]
 key = "idle"
-# Power saving (Einstellungen): stops the server when nobody has been online for a while.
+# Power saving (Einstellungen): stops the server when nobody has been online for
+# a while and, if wanted, starts it again when somebody tries to join.
 cmd = "exec php cmd.php idle"
 workdir = "/app"
 restart = true

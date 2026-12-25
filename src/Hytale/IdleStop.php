@@ -5,14 +5,14 @@ namespace App\Hytale;
 use App\Helper\Files;
 use App\Jobs\Jobs;
 
-/** Power saving: stops the server once nobody has been online for a while. Only ever stops, starting stays a click. */
+/** Power saving: stops the server once nobody has been online for a while. App\Wake\Doorbell starts it again, if wanted. */
 class IdleStop
 {
     public const int MIN = 5;
     public const int MAX = 1440;
 
     /**
-     * @param string $settingsFile {enabled, minutes, since}; since = when it was saved
+     * @param string $settingsFile {enabled, minutes, wake, since}; since = when it was saved
      * @param string $noteFile the last stop, so the overview can explain it
      */
     public function __construct(
@@ -23,35 +23,42 @@ class IdleStop
         private readonly string $noteFile,
     ) {}
 
-    /** @return array{enabled: bool, minutes: int, since: int} */
+    /** @return array{enabled: bool, minutes: int, wake: bool, since: int} */
     public function settings(): array
     {
-        return (json_decode((string) @file_get_contents($this->settingsFile), true) ?: []) + ['enabled' => false, 'minutes' => 30, 'since' => 0];
+        return (json_decode((string) @file_get_contents($this->settingsFile), true) ?: []) + ['enabled' => false, 'minutes' => 30, 'wake' => false, 'since' => 0];
     }
 
-    public function save(bool $enabled, int $minutes): void
+    public function save(bool $enabled, int $minutes, bool $wake): void
     {
         if ($minutes < self::MIN || $minutes > self::MAX) {
             throw new ServerException('Erlaubt sind ' . self::MIN . ' bis ' . self::MAX . ' Minuten.');
         }
-        Files::write($this->settingsFile, json_encode(['enabled' => $enabled, 'minutes' => $minutes, 'since' => time()]));
+        Files::write($this->settingsFile, json_encode(['enabled' => $enabled, 'minutes' => $minutes, 'wake' => $wake, 'since' => time()]));
     }
 
     /**
      * What the overview shows about it.
      *
      * @param array<string, mixed> $status Server::status()
-     * @return array{idle_stop_at: ?int, idle_stopped: ?array{time: int, minutes: int}}
+     * @return array{idle_stop_at: ?int, idle_stopped: ?array{time: int, minutes: int, wakes: bool}}
      */
     public function status(array $status): array
     {
         $note = $status['state'] === 'stopped' ? json_decode((string) @file_get_contents($this->noteFile), true) : null;
+        $settings = $this->settings();
         // A newer log means the server has run again since.
         $current = is_array($note) && $note['log'] === $this->log->newest();
         return [
             'idle_stop_at' => $this->stopAt($status),
-            'idle_stopped' => $current ? ['time' => $note['time'], 'minutes' => $note['minutes']] : null,
+            'idle_stopped' => $current ? ['time' => $note['time'], 'minutes' => $note['minutes'], 'wakes' => $settings['enabled'] && $settings['wake']] : null,
         ];
+    }
+
+    /** Should a join start it? Only if it was power saving that stopped it, not somebody. */
+    public function wakes(array $status): bool
+    {
+        return $this->status($status)['idle_stopped']['wakes'] ?? false;
     }
 
     /** Called again and again by `cmd.php idle`. @return bool whether it stopped the server */

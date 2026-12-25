@@ -77,7 +77,7 @@ class IdleStopTest extends TestCase
 
     public function testCountsFromWhenItWasSwitchedOn(): void
     {
-        $this->idle->save(true, 30);
+        $this->idle->save(true, 30, false);
         self::assertFalse($this->idle->check());
         self::assertEqualsWithDelta(time() + 1800, $this->idle->status($this->server->status())['idle_stop_at'], 2);
     }
@@ -91,9 +91,25 @@ class IdleStopTest extends TestCase
         self::assertTrue($this->idle->check());
     }
 
+    public function testOnlyWakesWhatItStoppedItself(): void
+    {
+        $this->idle->save(true, 30, true);
+        $this->server->status = ['state' => 'stopped', 'players' => [], 'idle_since' => null];
+        self::assertFalse($this->idle->wakes($this->server->status()));
+
+        $this->enable();
+        $this->put();
+        $this->idle->check();
+        self::assertFalse($this->idle->wakes($this->server->status()));
+        $this->idle->save(true, 30, true);
+        self::assertTrue($this->idle->wakes($this->server->status()));
+        $this->idle->save(false, 30, true);
+        self::assertFalse($this->idle->wakes($this->server->status()));
+    }
+
     public function testRefusesUselessTimes(): void
     {
         $this->expectException(ServerException::class);
-        $this->idle->save(true, 0);
+        $this->idle->save(true, 0, false);
     }
 }

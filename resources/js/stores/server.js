@@ -30,7 +30,7 @@ export default {
     culprits: [],
     players: [],
     max_players: null,
-    /** Power saving: when it will stop the empty server (unix time), or { time, minutes } of when it did */
+    /** Power saving: when it will stop the empty server (unix time), or { time, minutes, wakes } of when it did */
     idle_stop_at: null,
     idle_stopped: null,
     /** Update, backup … in the background: title, state, message, percent, link */
@@ -114,6 +114,7 @@ export default {
 
     get label() {
         if (this.busy === 'restart') return 'Startet neu'
+        if (this.asleep) return 'Schläft'
         return LABELS[this.state] ?? '\u00a0'
     },
 
@@ -134,7 +135,8 @@ export default {
             case 'running': return `seit ${this.duration(this.uptime)}`
             case 'starting': return 'Das dauert einige Sekunden.'
             case 'stopping': return 'Die Welten werden gespeichert.'
-            case 'stopped': if (this.idle_stopped) return `${this.clock(this.idle_stopped.time)} gestoppt, weil ${this.idle_stopped.minutes} Minuten niemand online war.`
+            case 'stopped': if (this.asleep) return 'Ein Beitrittsversuch weckt den Server. Etwa 15 Sekunden später noch einmal verbinden.'
+                if (this.idle_stopped) return `${this.clock(this.idle_stopped.time)} gestoppt, weil ${this.idle_stopped.minutes} Minuten niemand online war.`
                 return 'Niemand kann beitreten.'
             case 'external': return 'Der Server wurde nicht über das Dashboard gestartet. Beende ihn dort, dann kannst du ihn hier starten.'
             case 'crashed':
@@ -157,7 +159,13 @@ export default {
         return this.max_players ? `${this.players.length} von ${this.max_players}` : String(this.players.length)
     },
 
+    /** Stopped by power saving and waiting for somebody to join */
+    get asleep() {
+        return this.state === 'stopped' && !!this.idle_stopped?.wakes
+    },
+
     get emptyText() {
+        if (this.asleep) return `Der Server schläft, weil ${this.idle_stopped.minutes} Minuten niemand online war.`
         if (!this.isUp) return 'Der Server ist aus.'
         return 'Gerade ist niemand online.' + (this.idle_stop_at ? ` Bleibt es dabei, stoppt der Server ${this.clock(this.idle_stop_at).replace(/^[AU]/, (c) => c.toLowerCase())}.` : '')
     },
