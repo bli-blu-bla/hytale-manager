@@ -92,6 +92,9 @@ im Serverordner schon ein `hytale-downloader-linux-amd64` mit Anmeldung, wird er
 
 Nichts davon läuft von selbst: Das Dashboard sucht nach neuen Versionen, installiert wird nur per Klick.
 
+**Energiesparmodus** (Einstellungen, anfangs aus): stoppt den Server, wenn eine einstellbare Zeit lang niemand online war.
+Gestartet wird er wieder per Klick, ein Beitrittsversuch weckt ihn nicht.
+
 Im Serverordner legt das Dashboard zwei Ordner an: `backups/` und `updater/` (vorige Version von Server und Mods).
 
 ## Entwickeln

@@ -39,6 +39,7 @@ class Server
             'exit' => null,
             'culprits' => [],
             'players' => [],
+            'idle_since' => null,
             'max_players' => $config['MaxPlayers'] ?? null,
         ];
 
@@ -71,6 +72,7 @@ class Server
             'memory' => $info['rss_bytes'] ?? 0,
             'cpu' => $info['cpu_percent'] ?? 0,
             'players' => array_values($log['players']),
+            'idle_since' => $log['idle_since'],
         ] + $status;
     }
 

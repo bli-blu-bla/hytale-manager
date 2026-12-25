@@ -1,5 +1,6 @@
 <?php
 
+use App\Commands\IdleCommand;
 use App\Commands\JobCommand;
 use App\Commands\PasswordCommand;
 use Symfony\Component\Console\Application;
@@ -13,4 +14,5 @@ require __DIR__ . '/src/bootstrap.php';
 $application = new Application(config('app.name'));
 $application->addCommand(new PasswordCommand());
 $application->addCommand(new JobCommand());
+$application->addCommand(new IdleCommand());
 $application->run();

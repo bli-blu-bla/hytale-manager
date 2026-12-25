@@ -1,4 +1,4 @@
-# procd starts both processes: the dashboard and the Hytale server.
+# procd starts all processes: the dashboard and the Hytale server.
 #     procd -c process.toml
 
 [core]
@@ -33,3 +33,9 @@ key = "job"
 # Updates, backups and mods: started by the dashboard for one task, then ends.
 cmd = "exec php cmd.php job"
 autostart = false
+
+[[process]]
+key = "idle"
+# Power saving (Einstellungen): stops the server when nobody has been online for a while.
+cmd = "exec php cmd.php idle"
+restart = true

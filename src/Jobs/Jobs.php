@@ -42,6 +42,18 @@ class Jobs
         }
     }
 
+    /** Runs $work unless a job is running (then null); no job can start meanwhile. */
+    public function whileIdle(callable $work): mixed
+    {
+        $lock = fopen($this->file . '.lock', 'c');
+        flock($lock, LOCK_EX);
+        try {
+            return ($this->current()['state'] ?? null) === 'running' ? null : $work();
+        } finally {
+            fclose($lock);
+        }
+    }
+
     public function assertIdle(): void
     {
         $job = $this->current();

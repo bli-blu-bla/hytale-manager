@@ -5,6 +5,7 @@ namespace Pages;
 use App\Http\Attributes\Get;
 use App\Http\Attributes\Post;
 use App\Http\Controller;
+use App\Hytale\IdleStop;
 use App\Hytale\Server as HytaleServer;
 use App\Hytale\ServerException;
 use App\Jobs\Jobs;
@@ -12,7 +13,7 @@ use App\Jobs\Jobs;
 /** State and start/stop, as JSON for the page's scripts. */
 class server extends Controller
 {
-    public function __construct(private readonly HytaleServer $server, private readonly Jobs $jobs) {}
+    public function __construct(private readonly HytaleServer $server, private readonly Jobs $jobs, private readonly IdleStop $idle) {}
 
     #[Get('/state')]
     public function state()
@@ -31,7 +32,8 @@ class server extends Controller
     private function answer(): array
     {
         $job = $this->jobs->current();
-        return $this->server->status() + ['job' => $job ? array_intersect_key($job, array_flip(['id', 'title', 'state', 'message', 'percent', 'link'])) : null];
+        $status = $this->server->status();
+        return $status + $this->idle->status($status) + ['job' => $job ? array_intersect_key($job, array_flip(['id', 'title', 'state', 'message', 'percent', 'link'])) : null];
     }
 
     #[Post('/{action:start|stop|restart}')]

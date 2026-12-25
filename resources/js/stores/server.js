@@ -30,6 +30,9 @@ export default {
     culprits: [],
     players: [],
     max_players: null,
+    /** Power saving: when it will stop the empty server (unix time), or { time, minutes } of when it did */
+    idle_stop_at: null,
+    idle_stopped: null,
     /** Update, backup … in the background: title, state, message, percent, link */
     job: null,
     /** Action under way, until its request answers. */
@@ -131,7 +134,8 @@ export default {
             case 'running': return `seit ${this.duration(this.uptime)}`
             case 'starting': return 'Das dauert einige Sekunden.'
             case 'stopping': return 'Die Welten werden gespeichert.'
-            case 'stopped': return 'Niemand kann beitreten.'
+            case 'stopped': if (this.idle_stopped) return `${this.clock(this.idle_stopped.time)} gestoppt, weil ${this.idle_stopped.minutes} Minuten niemand online war.`
+                return 'Niemand kann beitreten.'
             case 'external': return 'Der Server wurde nicht über das Dashboard gestartet. Beende ihn dort, dann kannst du ihn hier starten.'
             case 'crashed':
             case 'failed': if (this.culprits.length) return 'Eine Mod verhindert den Start.'
@@ -151,6 +155,18 @@ export default {
 
     get playersText() {
         return this.max_players ? `${this.players.length} von ${this.max_players}` : String(this.players.length)
+    },
+
+    get emptyText() {
+        if (!this.isUp) return 'Der Server ist aus.'
+        return 'Gerade ist niemand online.' + (this.idle_stop_at ? ` Bleibt es dabei, stoppt der Server ${this.clock(this.idle_stop_at).replace(/^[AU]/, (c) => c.toLowerCase())}.` : '')
+    },
+
+    /** "Um 14:32 Uhr", with the date unless it is today */
+    clock(time) {
+        const date = new Date(time * 1000)
+        const at = `${date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr`
+        return date.toDateString() === new Date().toDateString() ? `Um ${at}` : `Am ${date.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })} um ${at}`
     },
 
     duration(seconds) {

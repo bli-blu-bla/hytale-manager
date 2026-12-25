@@ -2,6 +2,7 @@
 
 use App\Auth\Password;
 use App\Auth\RateLimiter;
+use App\Hytale\IdleStop;
 use App\Hytale\Installation;
 use App\Hytale\LogState;
 use App\Hytale\Backups;
@@ -23,6 +24,7 @@ return [
     Installation::class => factory(fn() => new Installation(config('hytale.directory'))),
     LogState::class => factory(fn(Installation $i) => new LogState($i->path('Server', 'logs'), root('var', 'log-state.json'))),
     Jobs::class => factory(fn(Procd $procd) => new Jobs($procd, root('var', 'job.json'))),
+    IdleStop::class => factory(fn(Server $s, Jobs $j, LogState $l) => new IdleStop($s, $j, $l, root('storage', 'idle.json'), root('storage', 'idle-stop.json'))),
     Updater::class => factory(fn(Installation $i, Server $s, Backups $b) => new Updater($i, $s, $b, root('var', 'update-check.json'))),
     Players::class => factory(fn(Installation $i, Server $s) => new Players($i, $s, root('storage', 'players.json'))),
     CurseForge::class => factory(fn() => new CurseForge(config('curseforge.key'), config('curseforge.game'), config('curseforge.class'))),

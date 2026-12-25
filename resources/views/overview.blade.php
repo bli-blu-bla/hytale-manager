@@ -41,7 +41,7 @@
                 <li class="flex items-center gap-3"><span class="size-3" :style="{ background: $store.server.color(player) }"></span><span x-text="player"></span></li>
             </template>
         </ul>
-        <p class="text-dim" x-show="!$store.server.players.length" x-text="$store.server.isUp ? 'Gerade ist niemand online.' : 'Der Server ist aus.'"></p>
+        <p class="text-dim" x-show="!$store.server.players.length" x-text="$store.server.emptyText"></p>
     </section>
 </div>
 @endsection

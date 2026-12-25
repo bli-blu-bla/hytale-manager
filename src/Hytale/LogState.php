@@ -22,16 +22,17 @@ class LogState
 
     /**
      * @param int $startedAt unix time the process was started
-     * @return array{booted: bool, players: array<string, string>} players: uuid => name
+     * @return array{booted: bool, players: array<string, string>, idle_since: ?int} players: uuid => name;
+     *     idle_since: when the last one left or, if nobody came yet, when it had booted
      */
     public function read(int $startedAt): array
     {
         $file = $this->currentFile($startedAt);
         if ($file === null) {
-            return ['booted' => false, 'players' => []];
+            return ['booted' => false, 'players' => [], 'idle_since' => null];
         }
 
-        $state = $this->cached($file) ?? ['file' => $file, 'offset' => 0, 'booted' => false, 'players' => []];
+        $state = $this->cached($file) ?? ['file' => $file, 'offset' => 0, 'booted' => false, 'players' => [], 'idle_since' => null];
         $size = (int) filesize($file);
         if ($size > $state['offset'] && ($handle = @fopen($file, 'rb'))) {
             fseek($handle, $state['offset']);
@@ -42,7 +43,7 @@ class LogState
             fclose($handle);
             $this->store($state);
         }
-        return ['booted' => $state['booted'], 'players' => $state['players']];
+        return ['booted' => $state['booted'], 'players' => $state['players'], 'idle_since' => $state['idle_since']];
     }
 
     private function apply(array &$state, string $line): void
@@ -56,6 +57,7 @@ class LogState
             return;
         }
         [$logger, $message] = [$m[5], $m[6]];
+        $before = $state;
 
         if ($logger === 'HytaleServer' && str_starts_with(ltrim($message), 'Hytale Server Booted!')) {
             $state['booted'] = true;
@@ -64,31 +66,45 @@ class LogState
         } elseif ($logger === 'Universe|P' && preg_match('/^Removing player \'.*\((' . self::UUID . ')\)/', $message, $p)) {
             unset($state['players'][$p[1]]);
         }
+        if ($state !== $before) {
+            $state['idle_since'] = $state['booted'] && !$state['players'] ? self::time($m) : null;
+        }
+    }
+
+    /** Name of the newest log, whichever run it belongs to. */
+    public function newest(): ?string
+    {
+        $files = glob($this->directory . '/*_server.log') ?: [];
+        return $files ? basename(max($files)) : null; // names start with the date
+    }
+
+    /** Timestamps in the log are UTC. */
+    private static function time(array $line): int
+    {
+        return (int) strtotime("$line[1]-$line[2]-$line[3] $line[4] UTC");
     }
 
     /** The newest log, if this run wrote it: its first line is not older than the start. */
     private function currentFile(int $startedAt): ?string
     {
-        $files = glob($this->directory . '/*_server.log') ?: [];
-        if (!$files) {
+        $name = $this->newest();
+        if ($name === null) {
             return null;
         }
-        $file = max($files); // names start with the date
+        $file = "$this->directory/$name";
         $handle = @fopen($file, 'rb');
         $first = $handle ? (string) fgets($handle, 1024) : '';
         $handle && fclose($handle);
         if (!preg_match(self::LINE, preg_replace('/\e\[[0-9;]*m/', '', rtrim($first)), $m)) {
             return null;
         }
-        // Timestamps in the log are UTC.
-        $begin = strtotime("$m[1]-$m[2]-$m[3] $m[4] UTC");
-        return $begin >= $startedAt - 1 ? $file : null;
+        return self::time($m) >= $startedAt - 1 ? $file : null;
     }
 
     private function cached(string $file): ?array
     {
         $state = is_file($this->cacheFile) ? json_decode((string) @file_get_contents($this->cacheFile), true) : null;
-        $valid = is_array($state) && ($state['file'] ?? null) === $file && filesize($file) >= ($state['offset'] ?? PHP_INT_MAX);
+        $valid = is_array($state) && ($state['file'] ?? null) === $file && array_key_exists('idle_since', $state) && filesize($file) >= ($state['offset'] ?? PHP_INT_MAX);
         return $valid ? $state : null;
     }
 

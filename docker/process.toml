@@ -36,3 +36,10 @@ key = "job"
 cmd = "exec php cmd.php job"
 workdir = "/app"
 autostart = false
+
+[[process]]
+key = "idle"
+# Power saving (Einstellungen): stops the server when nobody has been online for a while.
+cmd = "exec php cmd.php idle"
+workdir = "/app"
+restart = true
