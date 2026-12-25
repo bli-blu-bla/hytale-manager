@@ -103,6 +103,7 @@ nächsten Start, wenn schon ein Update bereitliegt).
 - **Energiesparmodus:** stoppt den Server, wenn eine einstellbare Zeit lang niemand online war.
 
 **Verlauf:** zeigt, wann der Server lief und wer wann online war, aus den Logs des Servers und damit auch rückwirkend.
+„Leeren“ blendet die bisherigen Einträge aus, die Serverlogs bleiben erhalten.
 
 Im Serverordner legt das Dashboard zwei Ordner an: `backups/` und `updater/` (vorige Version von Server und Mods).
 

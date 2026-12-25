@@ -7,7 +7,12 @@
      x-init="$watch('$store.server.state + $store.server.players.join()', (now, before) => before.startsWith('null') || before === now || location.reload())">
     @forelse ($days as $day => $events)
         <section>
-            <h2 class="section-title">{{ $day }}</h2>
+            <div class="mb-4 flex min-h-9 items-center justify-between gap-4">
+                <h2 class="text-xl font-semibold">{{ $day }}</h2>
+                @if ($loop->first)
+                    <button type="button" class="btn btn-secondary btn-small" :disabled="$store.actions.busy" x-on:click="$store.actions.send('/history/clear', {}, { message: 'Den ganzen Verlauf leeren? Das lässt sich nicht rückgängig machen.', label: 'Leeren', danger: true })"><x-ui.icon name="trash" size="18" />Leeren</button>
+                @endif
+            </div>
             <ol class="space-y-3">
                 @foreach ($events as $event)
                     <li class="grid grid-cols-[3rem_1.25rem_1fr] items-start gap-x-3">
@@ -24,7 +29,7 @@
             </ol>
         </section>
     @empty
-        <p class="text-dim">Noch nichts passiert. Hier steht, wann der Server lief und wer online war, sobald er das erste Mal gestartet ist.</p>
+        <p class="text-dim">Der Verlauf ist leer. Hier steht, wann der Server startet und stoppt und wer kommt und geht.</p>
     @endforelse
 </div>
 @endsection

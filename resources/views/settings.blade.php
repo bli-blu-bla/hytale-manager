@@ -31,7 +31,7 @@
       x-on:submit.prevent="$store.actions.send('/settings/idle', data)">
     <h2 class="section-title">Automatisch starten und stoppen</h2>
     <label class="flex items-start gap-3"><input type="checkbox" class="checkbox mt-1" x-model="data.wake" aria-describedby="wake-hint">Server bei einem Beitrittsversuch starten</label>
-    <p id="wake-hint" class="mt-1.5 text-dim">Gilt immer, wenn er aus ist, auch wenn du ihn selbst gestoppt hast. Der erste Versuch startet ihn nur und schlägt fehl, etwa 15 Sekunden später klappt es.</p>
+    <p id="wake-hint" class="mt-1.5 text-dim">Der erste Verbindungsversuch startet den Server, schlägt jedoch fehl. Nach kurzer Wartezeit ist der Server erreichbar. Die benötigte Startzeit kann je nach Serverkonfiguration und Anzahl der installierten Mods variieren.</p>
     <label class="mt-6 flex items-start gap-3"><input type="checkbox" class="checkbox mt-1" x-model="data.enabled" aria-describedby="idle-hint">Energiesparmodus: Server stoppen, wenn niemand online ist</label>
     <p id="idle-hint" class="mt-1.5 text-dim">Die Welten werden vorher gespeichert.</p>
     <div class="form-row mt-6" x-show="data.enabled">

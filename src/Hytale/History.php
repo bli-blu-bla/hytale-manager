@@ -14,7 +14,7 @@ class History
     private const int LOGS = 100;
 
     /**
-     * @param string $notesFile one JSON line each: {time, cause: wake|idle, minutes}
+     * @param string $notesFile one JSON line each: {time, cause: wake|idle|cleared, minutes}
      * @param string $cacheFile events of logs no longer written to
      */
     public function __construct(
@@ -29,6 +29,12 @@ class History
         file_put_contents($this->notesFile, json_encode(['time' => time(), 'cause' => $cause, 'minutes' => $minutes]) . "\n", FILE_APPEND | LOCK_EX);
     }
 
+    /** Hides everything up to now. The server's logs stay: the mod diagnosis and the players' names need them. */
+    public function clear(): void
+    {
+        Files::write($this->notesFile, json_encode(['time' => time(), 'cause' => 'cleared', 'minutes' => null]) . "\n");
+    }
+
     /**
      * @param bool $up is the server running? Then the newest log has no end yet.
      * @return list<array{type: string, time: int, name?: string, seconds?: int, code?: int, minutes?: int}> newest first;
@@ -39,6 +45,7 @@ class History
         $files = array_slice(array_reverse(glob($this->directory . '/*_server.log') ?: []), 0, self::LOGS); // names start with the date
         $cache = json_decode((string) @file_get_contents($this->cacheFile), true) ?: [];
         $notes = $this->notes();
+        $cleared = max([0, ...array_column(array_filter($notes, fn($note) => $note['cause'] === 'cleared'), 'time')]);
         $known = $events = [];
         foreach ($files as $i => $file) {
             $name = basename($file);
@@ -50,7 +57,8 @@ class History
                 // Still running. Those online haven't left either.
                 $run = array_values(array_filter($run, fn($event) => $event['type'] !== 'crash' && !isset($event['open'])));
             }
-            array_push($events, ...array_reverse($this->explain($run, $notes)));
+            $run = array_filter($this->explain($run, $notes), fn($event) => $event['time'] > $cleared);
+            array_push($events, ...array_reverse($run));
             if (count($events) >= $limit) {
                 break;
             }

@@ -3,6 +3,7 @@
 namespace Pages;
 
 use App\Http\Attributes\Get;
+use App\Http\Attributes\Post;
 use App\Http\Controller;
 use App\Hytale\History as HytaleHistory;
 use App\Hytale\Server as HytaleServer;
@@ -22,6 +23,13 @@ class history extends Controller
             $days[self::day($event['time'])][] = $event + self::describe($event);
         }
         return view()->render('history', ['days' => $days]);
+    }
+
+    #[Post('/clear')]
+    public function clear()
+    {
+        $this->history->clear();
+        return ['message' => 'Verlauf geleert.'];
     }
 
     /** @return array{icon: ?string, text: string} without an icon: a player */

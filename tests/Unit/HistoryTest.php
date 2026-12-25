@@ -70,6 +70,21 @@ class HistoryTest extends TestCase
         self::assertSame(['10:00 start', '10:00 error'], $this->events());
     }
 
+    public function testClearedKeepsTheLogsAndShowsWhatComesNext(): void
+    {
+        $this->log('10:00:00', [self::join('10:05:00'), self::stop('10:06:00')]);
+        $this->note('10:05:30', 'cleared');
+        self::assertSame(['10:06 leave 60', '10:06 stop'], $this->events());
+
+        $file = "$this->dir/2026-12-25_10-00-00_server.log";
+        file_put_contents($file, preg_replace('#^\[\S+ \S+#m', '[' . gmdate('Y/m/d H:i:s', time() - 60), (string) file_get_contents($file)));
+        file_put_contents("$this->dir/notes", '');
+        self::assertCount(4, $this->events());
+        new History($this->dir, "$this->dir/notes", "$this->dir/cache.json")->clear();
+        self::assertSame([], $this->events());
+        self::assertFileExists($file);
+    }
+
     public function testChatCannotFakeAnything(): void
     {
         $this->log('10:00:00', [['10:01:00', 'Chat', "[Universe|P] Adding player 'Fake (" . self::A . ')'], ['10:01:00', 'Chat', "Shutting down... 9"]]);
