@@ -4,6 +4,13 @@ use App\Auth\Password;
 use App\Auth\RateLimiter;
 use App\Hytale\Installation;
 use App\Hytale\LogState;
+use App\Hytale\Backups;
+use App\Hytale\Players;
+use App\Hytale\Server;
+use App\Hytale\Updater;
+use App\Jobs\Jobs;
+use App\Mods\CurseForge;
+use App\Mods\Mods;
 use App\Procd\Procd;
 
 use function DI\factory;
@@ -15,6 +22,11 @@ return [
     Procd::class => factory(fn() => new Procd(config('hytale.socket'))),
     Installation::class => factory(fn() => new Installation(config('hytale.directory'))),
     LogState::class => factory(fn(Installation $i) => new LogState($i->path('Server', 'logs'), root('var', 'log-state.json'))),
+    Jobs::class => factory(fn(Procd $procd) => new Jobs($procd, root('var', 'job.json'))),
+    Updater::class => factory(fn(Installation $i, Server $s, Backups $b) => new Updater($i, $s, $b, root('var', 'update-check.json'))),
+    Players::class => factory(fn(Installation $i, Server $s) => new Players($i, $s, root('storage', 'players.json'))),
+    CurseForge::class => factory(fn() => new CurseForge(config('curseforge.key'), config('curseforge.game'), config('curseforge.class'))),
+    Mods::class => factory(fn(Installation $i, CurseForge $c) => new Mods($i, $c, root('storage', 'mods.json'))),
     Password::class => factory(fn() => new Password(root('storage', 'password.hash'))),
     RateLimiter::class => factory(fn() => new RateLimiter(root('var', 'login-attempts.json'))),
 ];

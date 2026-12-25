@@ -12,6 +12,14 @@
 
 <div class="mt-6">@include('partials.server-actions')</div>
 
+<div class="notice mt-6" x-show="$store.server.culprits.length" x-cloak>
+    <x-ui.icon name="warning-circle" />
+    <div class="min-w-0">
+        <template x-for="culprit in $store.server.culprits" :key="culprit"><p class="break-words" x-text="culprit"></p></template>
+        <p class="mt-2 text-fg">Entferne oder aktualisiere sie unter <a class="link" href="/mods">Mods</a>, dann startet der Server wieder.</p>
+    </div>
+</div>
+
 <p class="notice mt-6" x-show="$store.server.staged" x-cloak>
     <x-ui.icon name="warning-circle" />
     <span>Das Update auf <span x-text="$store.server.staged"></span> ist heruntergeladen. Es wird beim nächsten Start installiert.</span>

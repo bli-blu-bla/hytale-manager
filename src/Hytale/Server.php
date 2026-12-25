@@ -37,6 +37,7 @@ class Server
             'memory' => null,
             'cpu' => null,
             'exit' => null,
+            'culprits' => [],
             'players' => [],
             'max_players' => $config['MaxPlayers'] ?? null,
         ];
@@ -58,6 +59,7 @@ class Server
                     $state === 'exited' => 'stopped',
                     default => $state,
                 },
+                'culprits' => $state === 'crashed' || $state === 'failed' ? $this->modLog()->culprits() : [],
                 'exit' => ($info['exit_signal'] ?? '') ?: ($info['exit_code'] ?? null),
             ] + $status;
         }
@@ -72,6 +74,12 @@ class Server
         ] + $status;
     }
 
+    /** What the last start said about the mods. */
+    public function modLog(): ModLog
+    {
+        return new ModLog($this->installation);
+    }
+
     /** @param bool $installStaged the user agreed to install the waiting update */
     public function start(bool $installStaged = false): void
     {
@@ -84,7 +92,8 @@ class Server
         $this->procd->stop(self::KEY);
     }
 
-    public function restart(bool $installStaged = false): void
+    /** @param ?callable $between runs while the server is off */
+    public function restart(bool $installStaged = false, ?callable $between = null): void
     {
         // Before stopping: a refused start must not leave the server down.
         $this->guardStaged($installStaged);
@@ -95,7 +104,64 @@ class Server
                 throw $e;
             }
         }
-        $this->start($installStaged);
+        try {
+            $between && $between();
+        } finally {
+            $this->start($installStaged);
+        }
+    }
+
+    public function isUp(): bool
+    {
+        return in_array($this->procd->get(self::KEY)['state'], ['running', 'starting', 'stopping'], true);
+    }
+
+    /** @return bool false if it stopped on its own or takes longer than $seconds */
+    public function waitUntilBooted(int $seconds): bool
+    {
+        for ($end = time() + $seconds; time() < $end; usleep(500_000)) {
+            $state = $this->status()['state'];
+            if ($state === 'running') {
+                return true;
+            }
+            if ($state !== 'starting') {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Sends a command and waits for the line of the answer that matches.
+     *
+     * @return array<int, string> the regex match
+     */
+    public function ask(string $command, string $pattern, int $seconds): array
+    {
+        if ($this->status()['state'] !== 'running') {
+            throw new ServerException('Dafür muss der Server laufen.');
+        }
+        $cursor = $this->console(null, 0)['next'];
+        $this->send($command);
+        for ($end = time() + $seconds; time() < $end;) {
+            $chunk = $this->console($cursor, 1000);
+            $cursor = $chunk['next'];
+            foreach ($chunk['lines'] as $line) {
+                if ($line['stream'] !== 'stdin' && preg_match($pattern, trim($line['text']), $match)) {
+                    return $match;
+                }
+            }
+            if (!$this->isUp()) {
+                break;
+            }
+        }
+        throw new ServerException("Der Server hat auf „{$command}“ nicht wie erwartet geantwortet. Details stehen in der Konsole.");
+    }
+
+    /** Would start() be refused? For work that stops the server and starts it again. */
+    public function assertStartable(): void
+    {
+        $this->guardStaged(false);
     }
 
     /** @return array{lines: list<array<string, mixed>>, next: int, dropped: bool} */

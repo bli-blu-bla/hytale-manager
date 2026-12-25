@@ -26,8 +26,12 @@ export default {
     memory: null,
     cpu: null,
     exit: null,
+    /** Mods that kept the server from starting, with the reason */
+    culprits: [],
     players: [],
     max_players: null,
+    /** Update, backup … in the background: title, state, message, percent, link */
+    job: null,
     /** Action under way, until its request answers. */
     busy: null,
 
@@ -39,10 +43,32 @@ export default {
 
     async refresh() {
         try {
+            const before = this.job
             Object.assign(this, await getJson('/server/state'))
+            this.jobChanged(before)
         } catch {
             Object.assign(this, { state: 'unavailable', error: 'Das Dashboard antwortet nicht.', players: [] })
         }
+    },
+
+    get working() {
+        return this.job?.state === 'running'
+    },
+
+    /** The page's lists are rendered by the server, so they are loaded afresh once a job is through. */
+    jobChanged(before) {
+        if (before?.state !== 'running' || before.id !== this.job?.id || this.job.state === 'running') return
+        const done = this.job.state === 'done'
+        if (location.pathname === '/console' || location.pathname === '/') {
+            if (done) Alpine.store('toasts').push(this.job.message)
+            return
+        }
+        if (done) Alpine.store('toasts').pushAfterReload(this.job.message)
+        location.reload()
+    },
+
+    async dismiss() {
+        Object.assign(this, await postJson('/server/dismiss'))
     },
 
     async act(action) {
@@ -80,12 +106,17 @@ export default {
     },
 
     get canStart() {
-        return ['stopped', 'crashed', 'failed'].includes(this.state) && this.busy !== 'restart'
+        return ['stopped', 'crashed', 'failed'].includes(this.state) && this.busy !== 'restart' && !this.working
     },
 
     get label() {
         if (this.busy === 'restart') return 'Startet neu'
         return LABELS[this.state] ?? '\u00a0'
+    },
+
+    /** What needs a stopped or running server says so itself; this is only for the start buttons. */
+    get locked() {
+        return this.busy !== null || this.working || this.state === 'stopping'
     },
 
     get sky() {
@@ -103,7 +134,8 @@ export default {
             case 'stopped': return 'Niemand kann beitreten.'
             case 'external': return 'Der Server wurde nicht über das Dashboard gestartet. Beende ihn dort, dann kannst du ihn hier starten.'
             case 'crashed':
-            case 'failed': return `Beendet mit ${typeof this.exit === 'number' ? `Code ${this.exit}` : this.exit}. Die letzten Zeilen stehen in der Konsole.`
+            case 'failed': if (this.culprits.length) return 'Eine Mod verhindert den Start.'
+                return `Beendet mit ${typeof this.exit === 'number' ? `Code ${this.exit}` : this.exit}. Die letzten Zeilen stehen in der Konsole.`
             default: return '\u00a0'
         }
     },

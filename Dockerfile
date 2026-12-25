@@ -49,8 +49,8 @@ ENV APP_DEBUG=false \
     PROCD_SOCKET=/tmp/procd.sock \
     JAVA_HOME=/opt/java/openjdk \
     PATH=/opt/java/openjdk/bin:$PATH \
-    XDG_CONFIG_HOME=/tmp/caddy \
-    XDG_DATA_HOME=/tmp/caddy \
+    XDG_CONFIG_HOME=/app/var/caddy \
+    XDG_DATA_HOME=/app/var/caddy \
     TZ=Europe/Berlin
 WORKDIR /app
 

@@ -2,6 +2,8 @@
 
 namespace App\Exceptions;
 
+use App\Hytale\ServerException;
+use App\Procd\ProcdException;
 use Whoops\Handler\PrettyPageHandler;
 use Whoops\Run;
 
@@ -19,6 +21,12 @@ final class Handler
 
     public static function handle(\Throwable $e): void
     {
+        // Refused actions; their message is meant for the user.
+        $e = match (true) {
+            $e instanceof ServerException => new HttpException(409, $e->getMessage(), previous: $e),
+            $e instanceof ProcdException => new HttpException(502, $e->userMessage(), previous: $e),
+            default => $e,
+        };
         if (!$e instanceof HttpException) {
             if (config('app.debug') && !request()->wantsJson()) {
                 $whoops = new Run();

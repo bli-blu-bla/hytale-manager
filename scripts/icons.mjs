@@ -10,9 +10,9 @@ import { copyFileSync, mkdirSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const NAV = ['house', 'terminal-window']
+const NAV = ['house', 'terminal-window', 'puzzle-piece', 'globe-hemisphere-west', 'users', 'cloud-arrow-down', 'gear']
 const ICONS = {
-    regular: [...NAV, 'list', 'sign-out', 'play', 'stop', 'arrows-clockwise', 'warning-circle', 'eye', 'eye-slash', 'arrow-down', 'arrow-elbow-down-left'],
+    regular: [...NAV, 'list', 'sign-out', 'play', 'stop', 'arrows-clockwise', 'warning-circle', 'eye', 'eye-slash', 'arrow-down', 'plus', 'trash', 'arrow-counter-clockwise', 'arrow-square-out', 'magnifying-glass', 'x'],
     fill: NAV, // the active navigation entry
 }
 

@@ -27,3 +27,9 @@ console_lines = 5000
 stop_command = "stop"
 stop_timeout = "60s"
 stdout = false
+
+[[process]]
+key = "job"
+# Updates, backups and mods: started by the dashboard for one task, then ends.
+cmd = "exec php cmd.php job"
+autostart = false

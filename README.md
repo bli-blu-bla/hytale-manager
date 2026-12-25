@@ -1,6 +1,13 @@
 # Hytale Manager
 
-Kleines Dashboard für einen Hytale-Server: Übersicht mit Start, Stopp und Neustart, dazu die Konsole live im Browser.
+Kleines Dashboard für einen Hytale-Server:
+
+- **Übersicht** mit Start, Stopp und Neustart, **Konsole** live im Browser
+- **Updates** des Servers per Klick, mit Backup und selbsttätiger Rückkehr zur alten Version, wenn die neue nicht startet
+- **Welten** anlegen, löschen und als Startwelt wählen, **Backups** anlegen und wiederherstellen
+- **Mods** von CurseForge suchen, installieren und aktualisieren
+- **Whitelist** und die wichtigsten **Einstellungen**
+
 PHP 8.5 mit FrankenPHP und Blade; [procd](../process-controll-deamon) startet Dashboard und Server.
 
 ## Vorhandenen Server übernehmen
@@ -72,6 +79,21 @@ docker compose logs -f
 Ein Tag `v1.2.3` baut das Image über `.forgejo/workflows/publish.yaml` und legt es in die Registry der Forgejo-Instanz
 (Secrets `REGISTRY_USER` und `REGISTRY_TOKEN`). Danach `HYTALE_MANAGER_IMAGE` in der `.env` darauf setzen.
 
+## Mods und Updates
+
+**CurseForge:** Einen API-Key von https://console.curseforge.com/ in die `.env` eintragen, in einfachen Anführungszeichen,
+weil er `$` enthält: `CURSEFORGE_API_KEY='$2a$10$…'`. Danach das Dashboard neu starten.
+
+Installiert wird die Datei, die zur Serverversion passt. Mods, die schon im Ordner `Server/mods` liegen, erkennt „Nach
+Updates suchen“ wieder. Verhindert eine Mod den Serverstart, nennt die Übersicht sie samt Grund (aus dem Serverlog).
+
+**Server-Updates** lädt Hytales offizieller Downloader. Beim ersten Mal führt die Seite „Updates“ durch die Anmeldung. Liegt
+im Serverordner schon ein `hytale-downloader-linux-amd64` mit Anmeldung, wird er übernommen.
+
+Nichts davon läuft von selbst: Das Dashboard sucht nach neuen Versionen, installiert wird nur per Klick.
+
+Im Serverordner legt das Dashboard zwei Ordner an: `backups/` und `updater/` (vorige Version von Server und Mods).
+
 ## Entwickeln
 
 ```sh
@@ -82,5 +104,7 @@ npm run icons    # nach neuen Icons in scripts/icons.mjs
 
 - `pages/`: eine Klasse pro erstem URL-Segment, Routen als Attribute
 - `src/Hytale/`: Serverordner, Logauswertung (Spieler, „fertig gestartet“), Aktionen
+- `src/Mods/`: CurseForge und die Dateien in `Server/mods`
+- `src/Jobs/`: lange Vorgänge im procd-Prozess `job`, damit sie Stopps und geschlossene Tabs überstehen
 - `src/Procd/`: Client für die procd-API
 - `var/` ist jederzeit löschbar (meldet alle ab), `storage/` enthält das Passwort als Hash

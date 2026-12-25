@@ -4,6 +4,5 @@ import Alpine from 'alpinejs'
 export default (messages = []) => ({
     init() {
         messages.forEach(({ type, message }) => Alpine.store('toasts').push(message, type))
-        Alpine.store('toasts').restore()
     },
 })

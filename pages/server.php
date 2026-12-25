@@ -7,18 +7,31 @@ use App\Http\Attributes\Post;
 use App\Http\Controller;
 use App\Hytale\Server as HytaleServer;
 use App\Hytale\ServerException;
-use App\Procd\ProcdException;
+use App\Jobs\Jobs;
 
 /** State and start/stop, as JSON for the page's scripts. */
 class server extends Controller
 {
-    public function __construct(private readonly HytaleServer $server) {}
+    public function __construct(private readonly HytaleServer $server, private readonly Jobs $jobs) {}
 
     #[Get('/state')]
     public function state()
     {
         session()->release();
-        return $this->server->status();
+        return $this->answer();
+    }
+
+    #[Post('/dismiss')]
+    public function dismiss()
+    {
+        $this->jobs->dismiss();
+        return $this->answer();
+    }
+
+    private function answer(): array
+    {
+        $job = $this->jobs->current();
+        return $this->server->status() + ['job' => $job ? array_intersect_key($job, array_flip(['id', 'title', 'state', 'message', 'percent', 'link'])) : null];
     }
 
     #[Post('/{action:start|stop|restart}')]
@@ -30,6 +43,7 @@ class server extends Controller
         ignore_user_abort(true);
         set_time_limit(180);
 
+        $this->jobs->assertIdle();
         $installStaged = request()->boolean('install_staged');
         try {
             match ($action) {
@@ -39,9 +53,7 @@ class server extends Controller
             };
         } catch (ServerException $e) {
             return response()->json(['error' => $e->getMessage(), 'staged' => $e->staged], 409);
-        } catch (ProcdException $e) {
-            return response()->json(['error' => $e->userMessage()], 502);
         }
-        return $this->server->status();
+        return $this->answer();
     }
 }

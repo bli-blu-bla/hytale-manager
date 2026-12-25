@@ -17,7 +17,15 @@
     <nav id="sidebar" class="sidebar" aria-label="Hauptmenü" x-on:keydown.escape.window="$store.sidebar.close()">
         <p class="sidebar-name" x-text="$store.server.name || @js(config('app.name'))">{{ config('app.name') }}</p>
         <ul class="flex-1 space-y-1">
-            @foreach ([['/', 'house', 'Übersicht'], ['/console', 'terminal-window', 'Konsole']] as [$href, $icon, $label])
+            @foreach ([
+                ['/', 'house', 'Übersicht'],
+                ['/console', 'terminal-window', 'Konsole'],
+                ['/mods', 'puzzle-piece', 'Mods'],
+                ['/worlds', 'globe-hemisphere-west', 'Welten'],
+                ['/players', 'users', 'Whitelist'],
+                ['/updates', 'cloud-arrow-down', 'Updates'],
+                ['/settings', 'gear', 'Einstellungen'],
+            ] as [$href, $icon, $label])
                 <li>
                     <a href="{{ $href }}" class="nav-link" @if (is_active($href)) aria-current="page" @endif>
                         <x-ui.icon :name="$icon" :weight="is_active($href) ? 'fill' : 'regular'" />{{ $label }}
@@ -31,7 +39,9 @@
         </form>
     </nav>
 
-    <main class="content">@yield('content')</main>
+    <main class="content">
+        @include('partials.job')
+        @yield('content')</main>
 
     @include('partials.toasts')
     @include('partials.confirm')

@@ -2,6 +2,8 @@
 
 namespace App\Hytale;
 
+use App\Helper\Files;
+
 /** The server's folder on disk (HYTALE_DIR): start.sh, Assets.zip, Server/. */
 class Installation
 {
@@ -31,6 +33,35 @@ class Installation
     {
         $json = @file_get_contents($this->path('Server', 'config.json'));
         return is_string($json) ? (json_decode($json, true) ?: []) : [];
+    }
+
+    /**
+     * Changes Server/config.json. A running server overwrites the file when it
+     * stops, so then only for values it has in memory already. Objects, so an empty {} doesn't turn into [].
+     *
+     * @param callable(\stdClass): mixed $change
+     */
+    public function changeConfig(callable $change): void
+    {
+        $file = $this->path('Server', 'config.json');
+        $config = json_decode((string) @file_get_contents($file));
+        if (!$config instanceof \stdClass) {
+            throw new ServerException("$file ist nicht lesbar. Starte den Server einmal, dann legt er die Datei an.");
+        }
+        $change($config);
+        Files::write($file, json_encode($config, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * A running server answers first and writes config.json a moment later.
+     *
+     * @param callable(array): bool $changed
+     */
+    public function awaitConfig(callable $changed): void
+    {
+        for ($i = 0; $i < 30 && !$changed($this->config()); $i++) {
+            usleep(100_000);
+        }
     }
 
     /** Version of the installed jar, from its manifest. */
@@ -68,7 +99,7 @@ class Installation
         return false;
     }
 
-    private static function jarVersion(string $jar): ?string
+    public static function jarVersion(string $jar): ?string
     {
         if (!is_file($jar)) {
             return null;
