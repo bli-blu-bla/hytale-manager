@@ -4,7 +4,7 @@ Kleines Dashboard für einen Hytale-Server:
 
 - **Übersicht** mit Start, Stopp und Neustart, **Konsole** live im Browser
 - **Updates** des Servers per Klick, mit Backup und selbsttätiger Rückkehr zur alten Version, wenn die neue nicht startet
-- **Welten** anlegen, löschen und als Startwelt wählen, **Backups** anlegen und wiederherstellen
+- **Welten** anlegen, löschen, als Startwelt wählen und einstellen (Spielmodus, PvP, Verluste beim Tod, Länge von Tag und Nacht …), **Backups** anlegen und wiederherstellen
 - **Mods** von CurseForge suchen, installieren und aktualisieren
 - **Whitelist** und die wichtigsten **Einstellungen**
 

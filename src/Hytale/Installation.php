@@ -36,14 +36,14 @@ class Installation
     }
 
     /**
-     * Changes Server/config.json. A running server overwrites the file when it
+     * Changes Server/config.json or another of the server's JSON files. A running server overwrites the file when it
      * stops, so then only for values it has in memory already. Objects, so an empty {} doesn't turn into [].
      *
      * @param callable(\stdClass): mixed $change
      */
-    public function changeConfig(callable $change): void
+    public function changeConfig(callable $change, ?string $file = null): void
     {
-        $file = $this->path('Server', 'config.json');
+        $file ??= $this->path('Server', 'config.json');
         $config = json_decode((string) @file_get_contents($file));
         if (!$config instanceof \stdClass) {
             throw new ServerException("$file ist nicht lesbar. Starte den Server einmal, dann legt er die Datei an.");

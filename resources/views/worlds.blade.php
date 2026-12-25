@@ -6,10 +6,11 @@
     <ul class="list">
         @forelse ($worlds as $world)
             <li>
-                <div class="min-w-0 flex-1">
+                <div class="min-w-0 flex-1 basis-56">
                     <p class="truncate text-lg font-semibold">{{ $world['name'] }}</p>
                     <p class="text-dim">{{ \App\Helper\Files::readable($world['size']) }}@if ($world['default']), hier starten neue Spieler @endif</p>
                 </div>
+                <a class="btn btn-secondary btn-small" href="/worlds/settings?world={{ urlencode($world['name']) }}">Einstellungen</a>
                 @unless ($world['default'])
                     <button type="button" class="btn btn-secondary btn-small" :disabled="$store.actions.locked" x-on:click="$store.actions.send('/worlds/default', { name: @js($world['name']) })">Zur Startwelt machen</button>
                     <button type="button" class="btn btn-secondary btn-small" :disabled="$store.actions.locked"

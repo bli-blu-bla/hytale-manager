@@ -44,7 +44,7 @@ class Worlds
 
     public function setDefault(string $name): void
     {
-        $this->existing($name);
+        $this->directory($name);
         if ($this->server->isUp()) {
             $this->server->ask("world setdefault $name", "/^Set default world to $name/", 15);
         }
@@ -58,7 +58,7 @@ class Worlds
 
     public function delete(string $name, Progress $progress): string
     {
-        $directory = $this->existing($name);
+        $directory = $this->directory($name);
         foreach ($this->list() as $world) {
             if ($world['name'] === $name && $world['default']) {
                 throw new ServerException('Das ist die Standardwelt. Wähle zuerst eine andere.');
@@ -73,7 +73,8 @@ class Worlds
         return "Welt „{$name}“ gelöscht. Sie steckt noch im Backup von eben.";
     }
 
-    private function existing(string $name): string
+    /** Of an existing world; refuses anything else, so the name is safe to use. */
+    public function directory(string $name): string
     {
         $directory = $this->installation->path('Server', 'universe', 'worlds', $name);
         if (!preg_match(self::NAME, $name) || !is_dir($directory)) {
