@@ -16,7 +16,7 @@ restart = true
 
 [[process]]
 key = "hytale"
-cmd = 'cd "$HYTALE_DIR" && exec ./start.sh'
+cmd = 'cd "$HYTALE_DIR" && exec ./start.sh --bind "0.0.0.0:${HYTALE_PORT:-5520}" $HYTALE_ARGS'
 # Only started from the dashboard: every start installs an update that has
 # been downloaded, so neither a boot nor a crash may start the server.
 autostart = false

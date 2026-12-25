@@ -1,0 +1,16 @@
+.git
+.gitignore
+.forgejo
+.idea
+.phpunit.cache
+.env
+node_modules
+vendor
+public/build
+var
+storage
+Dockerfile
+.dockerignore
+compose.yaml
+setup.sh
+README.md

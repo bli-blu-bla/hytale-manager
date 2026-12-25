@@ -1,0 +1,59 @@
+# Release: tag v1.2.3 → tests, then build the app image and push it to the Forgejo
+# container registry as :1.2.3 + :1.2 + :latest + :sha-<short>.
+#
+# Runner: label "docker", docker socket available in job containers (container.docker_host: automount).
+# Repository secrets:
+#   REGISTRY_USER   – Forgejo user that may push packages
+#   REGISTRY_TOKEN  – access token of that user with scope write:package
+
+name: publish
+
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  publish:
+    runs-on: docker
+    container:
+      image: ghcr.io/catthehacker/ubuntu:act-24.04
+    env:
+      DOCKER_BUILDKIT: '1'
+      TEST_IMAGE: hytale-manager-ci-${{ github.run_id }}:test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Image name
+        id: meta
+        run: |
+          registry="${GITHUB_SERVER_URL#*://}"
+          image="${registry}/$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
+          version="${GITHUB_REF_NAME#v}"
+          echo "registry=${registry}" >> "$GITHUB_OUTPUT"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "tags=${image}:${version} ${image}:${version%.*} ${image}:latest ${image}:sha-$(echo "$GITHUB_SHA" | cut -c1-7)" >> "$GITHUB_OUTPUT"
+
+      - name: Tests
+        run: |
+          docker build --target test -t "$TEST_IMAGE" .
+          docker run --rm "$TEST_IMAGE"
+
+      - name: Clean up test image
+        if: always()
+        run: docker rmi "$TEST_IMAGE" 2>/dev/null || true
+
+      - name: Build app image
+        run: |
+          args=""
+          for t in ${{ steps.meta.outputs.tags }}; do args="$args -t $t"; done
+          docker build --target app \
+            --build-arg VERSION=${{ steps.meta.outputs.version }} \
+            --build-arg REVISION=${GITHUB_SHA} \
+            $args .
+
+      - name: Push
+        run: |
+          echo "${{ secrets.REGISTRY_TOKEN }}" | docker login "${{ steps.meta.outputs.registry }}" \
+            -u "${{ secrets.REGISTRY_USER }}" --password-stdin
+          for t in ${{ steps.meta.outputs.tags }}; do docker push "$t"; done
+          docker logout "${{ steps.meta.outputs.registry }}"

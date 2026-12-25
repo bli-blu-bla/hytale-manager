@@ -1,0 +1,31 @@
+# procd inside the container. Same processes as ../process.toml (without
+# Docker); HYTALE_DIR and the rest come from the container's environment.
+
+[core]
+# PROCD_SOCKET (Dockerfile) points the app and the procd CLI here.
+sock = "/tmp/procd.sock"
+socket_perm = 0o600
+
+[[process]]
+key = "web"
+cmd = "exec frankenphp run --config /app/Caddyfile"
+workdir = "/app"
+# The dashboard can't switch itself off.
+readonly = true
+restart = true
+
+[[process]]
+key = "hytale"
+# Always port 5520 in here; HYTALE_PORT is the one published by compose.yaml.
+cmd = 'cd "$HYTALE_DIR" && exec ./start.sh $HYTALE_ARGS'
+# Only started from the dashboard: every start installs an update that has
+# been downloaded, so neither a boot nor a crash may start the server.
+autostart = false
+restart = false
+console = true
+console_lines = 5000
+# SIGTERM would end start.sh while the server is still saving. compose.yaml's
+# stop_grace_period has to be longer than this.
+stop_command = "stop"
+stop_timeout = "60s"
+stdout = false

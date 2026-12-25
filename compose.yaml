@@ -1,0 +1,28 @@
+# Dashboard and Hytale server in one container. Settings: .env (copy of .env.example).
+#
+#   docker compose up -d --build
+#   docker compose exec app dashboard password
+
+services:
+  app:
+    image: ${HYTALE_MANAGER_IMAGE:-hytale-manager:latest}
+    build: .
+    restart: unless-stopped
+    init: true
+    # The server gets up to 60 s to save (stop_timeout in docker/process.toml).
+    stop_grace_period: 90s
+    environment:
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      TZ: ${TZ:-Europe/Berlin}
+      APP_DEBUG: ${APP_DEBUG:-false}
+      HYTALE_ARGS: ${HYTALE_ARGS:-}
+      SESSION_SECURE: ${SESSION_SECURE:-false}
+    ports:
+      - "${DASHBOARD_BIND:-0.0.0.0}:${DASHBOARD_PORT:-5050}:5050"
+      - "${HYTALE_PORT:-5520}:5520/udp"
+    volumes:
+      - ${HYTALE_DIR:?HYTALE_DIR fehlt in der .env}:/hytale
+      - ./storage:/app/storage
+      # The server encrypts its Hytale login with this ID; without it the login is lost.
+      - /etc/machine-id:/etc/machine-id:ro
