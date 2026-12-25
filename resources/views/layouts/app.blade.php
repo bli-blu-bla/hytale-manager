@@ -23,6 +23,7 @@
                 ['/mods', 'puzzle-piece', 'Mods'],
                 ['/worlds', 'globe-hemisphere-west', 'Welten'],
                 ['/players', 'users', 'Whitelist'],
+                ['/history', 'clock-counter-clockwise', 'Verlauf'],
                 ['/updates', 'cloud-arrow-down', 'Updates'],
                 ['/settings', 'gear', 'Einstellungen'],
             ] as [$href, $icon, $label])

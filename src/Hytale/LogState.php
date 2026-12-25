@@ -52,22 +52,23 @@ class LogState
         if (!str_contains($line, 'player \'') && !str_contains($line, 'Hytale Server Booted!')) {
             return;
         }
-        // The logger name is checked too, so chat can't fake a line.
-        if (!preg_match(self::LINE, preg_replace('/\e\[[0-9;]*m/', '', $line), $m)) {
+        $line = self::line($line);
+        if (!$line) {
             return;
         }
-        [$logger, $message] = [$m[5], $m[6]];
         $before = $state;
 
-        if ($logger === 'HytaleServer' && str_starts_with(ltrim($message), 'Hytale Server Booted!')) {
+        if ($line['logger'] === 'HytaleServer' && str_starts_with($line['message'], 'Hytale Server Booted!')) {
             $state['booted'] = true;
-        } elseif ($logger === 'Universe|P' && preg_match('/^Adding player \'(.+) \((' . self::UUID . ')\)/', $message, $p)) {
-            $state['players'][$p[2]] = $p[1];
-        } elseif ($logger === 'Universe|P' && preg_match('/^Removing player \'.*\((' . self::UUID . ')\)/', $message, $p)) {
-            unset($state['players'][$p[1]]);
+        } elseif ($player = self::player($line)) {
+            if ($player['joins']) {
+                $state['players'][$player['uuid']] = $player['name'];
+            } else {
+                unset($state['players'][$player['uuid']]);
+            }
         }
         if ($state !== $before) {
-            $state['idle_since'] = $state['booted'] && !$state['players'] ? self::time($m) : null;
+            $state['idle_since'] = $state['booted'] && !$state['players'] ? $line['time'] : null;
         }
     }
 
@@ -78,10 +79,32 @@ class LogState
         return $files ? basename(max($files)) : null; // names start with the date
     }
 
-    /** Timestamps in the log are UTC. */
-    private static function time(array $line): int
+    /** @return ?array{time: int, logger: string, message: string} null if the text isn't the start of an entry */
+    public static function line(string $text): ?array
     {
-        return (int) strtotime("$line[1]-$line[2]-$line[3] $line[4] UTC");
+        if (!preg_match(self::LINE, preg_replace('/\e\[[0-9;]*m/', '', rtrim($text)), $m)) {
+            return null;
+        }
+        // Timestamps in the log are UTC.
+        return ['time' => (int) strtotime("$m[1]-$m[2]-$m[3] $m[4] UTC"), 'logger' => $m[5], 'message' => ltrim($m[6])];
+    }
+
+    /**
+     * Somebody joining or leaving the server. The logger is checked, so chat can't fake it.
+     *
+     * @param array{logger: string, message: string} $line
+     * @return ?array{joins: bool, uuid: string, name: ?string}
+     */
+    public static function player(array $line): ?array
+    {
+        if ($line['logger'] !== 'Universe|P') {
+            return null;
+        }
+        return match (1) {
+            preg_match('/^Adding player \'(.+) \((' . self::UUID . ')\)/', $line['message'], $m) => ['joins' => true, 'uuid' => $m[2], 'name' => $m[1]],
+            preg_match('/^Removing player \'.*\((' . self::UUID . ')\)/', $line['message'], $m) => ['joins' => false, 'uuid' => $m[1], 'name' => null],
+            default => null,
+        };
     }
 
     /** The newest log, if this run wrote it: its first line is not older than the start. */
@@ -95,10 +118,8 @@ class LogState
         $handle = @fopen($file, 'rb');
         $first = $handle ? (string) fgets($handle, 1024) : '';
         $handle && fclose($handle);
-        if (!preg_match(self::LINE, preg_replace('/\e\[[0-9;]*m/', '', rtrim($first)), $m)) {
-            return null;
-        }
-        return self::time($m) >= $startedAt - 1 ? $file : null;
+        $line = self::line($first);
+        return $line && $line['time'] >= $startedAt - 1 ? $file : null;
     }
 
     private function cached(string $file): ?array

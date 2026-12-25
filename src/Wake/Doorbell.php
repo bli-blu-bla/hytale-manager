@@ -2,6 +2,7 @@
 
 namespace App\Wake;
 
+use App\Hytale\History;
 use App\Hytale\IdleStop;
 use App\Hytale\Server;
 use App\Jobs\Jobs;
@@ -17,6 +18,7 @@ class Doorbell
         private readonly IdleStop $idle,
         private readonly Jobs $jobs,
         private readonly Knocks $knocks,
+        private readonly History $history,
         private readonly string $address,
     ) {}
 
@@ -62,6 +64,7 @@ class Doorbell
                 return false;
             }
             $this->close();
+            $this->history->note('wake');
             $this->server->start(installStaged: true);
             return true;
         }) ?? false;

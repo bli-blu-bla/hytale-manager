@@ -19,6 +19,7 @@ class IdleStop
         private readonly Server $server,
         private readonly Jobs $jobs,
         private readonly LogState $log,
+        private readonly History $history,
         private readonly string $settingsFile,
         private readonly string $noteFile,
     ) {}
@@ -72,6 +73,7 @@ class IdleStop
             if (!$this->due()) {
                 return false;
             }
+            $this->history->note('idle', $this->settings()['minutes']);
             $this->server->stop();
             Files::write($this->noteFile, json_encode(['time' => time(), 'minutes' => $this->settings()['minutes'], 'log' => $this->log->newest()]));
             return true;

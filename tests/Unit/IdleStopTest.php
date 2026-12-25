@@ -2,6 +2,7 @@
 
 namespace Tests\Unit;
 
+use App\Hytale\History;
 use App\Hytale\IdleStop;
 use App\Hytale\Installation;
 use App\Hytale\LogState;
@@ -29,7 +30,7 @@ class IdleStopTest extends TestCase
             public function stop(): void { parent::stop(); $this->status = ['state' => 'stopped', 'players' => [], 'idle_since' => null]; }
         };
         $this->jobs = new Jobs(new class('') extends Procd { public function start(string $key): void {} }, "$this->dir/job.json");
-        $this->idle = new IdleStop($this->server, $this->jobs, new LogState($this->dir, "$this->dir/cache.json"), "$this->dir/idle.json", "$this->dir/note.json");
+        $this->idle = new IdleStop($this->server, $this->jobs, new LogState($this->dir, "$this->dir/cache.json"), new History($this->dir, "$this->dir/notes", "$this->dir/history.json"), "$this->dir/idle.json", "$this->dir/note.json");
         touch("$this->dir/2026-12-25_10-00-00_server.log");
         $this->put();
     }

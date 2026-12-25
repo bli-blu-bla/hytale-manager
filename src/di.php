@@ -2,6 +2,7 @@
 
 use App\Auth\Password;
 use App\Auth\RateLimiter;
+use App\Hytale\History;
 use App\Hytale\IdleStop;
 use App\Hytale\Installation;
 use App\Hytale\LogState;
@@ -26,8 +27,9 @@ return [
     Installation::class => factory(fn() => new Installation(config('hytale.directory'))),
     LogState::class => factory(fn(Installation $i) => new LogState($i->path('Server', 'logs'), root('var', 'log-state.json'))),
     Jobs::class => factory(fn(Procd $procd) => new Jobs($procd, root('var', 'job.json'))),
-    IdleStop::class => factory(fn(Server $s, Jobs $j, LogState $l) => new IdleStop($s, $j, $l, root('storage', 'idle.json'), root('storage', 'idle-stop.json'))),
-    Doorbell::class => factory(fn(Server $s, IdleStop $i, Jobs $j) => new Doorbell($s, $i, $j, new Knocks(), config('hytale.address'))),
+    History::class => factory(fn(Installation $i) => new History($i->path('Server', 'logs'), root('storage', 'history.jsonl'), root('var', 'history.json'))),
+    IdleStop::class => factory(fn(Server $s, Jobs $j, LogState $l, History $h) => new IdleStop($s, $j, $l, $h, root('storage', 'idle.json'), root('storage', 'idle-stop.json'))),
+    Doorbell::class => factory(fn(Server $s, IdleStop $i, Jobs $j, History $h) => new Doorbell($s, $i, $j, new Knocks(), $h, config('hytale.address'))),
     Updater::class => factory(fn(Installation $i, Server $s, Backups $b) => new Updater($i, $s, $b, root('var', 'update-check.json'))),
     Players::class => factory(fn(Installation $i, Server $s) => new Players($i, $s, root('storage', 'players.json'))),
     CurseForge::class => factory(fn() => new CurseForge(config('curseforge.key'), config('curseforge.game'), config('curseforge.class'))),
