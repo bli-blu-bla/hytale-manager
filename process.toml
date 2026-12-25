@@ -19,7 +19,7 @@ key = "hytale"
 cmd = 'cd "$HYTALE_DIR" && exec ./start.sh --bind "0.0.0.0:${HYTALE_PORT:-5520}" $HYTALE_ARGS'
 # Started from the dashboard only: every start installs an update that has
 # been downloaded, so neither a boot nor a crash may start the server. The one
-# exception is somebody joining while power saving has it stopped (idle, below).
+# exception is somebody joining, if that is switched on (idle, below).
 autostart = false
 restart = false
 console = true
@@ -37,7 +37,7 @@ autostart = false
 
 [[process]]
 key = "idle"
-# Power saving (Einstellungen): stops the server when nobody has been online for
-# a while and, if wanted, starts it again when somebody tries to join.
+# As set in the dashboard: starts the server when somebody tries to join, stops
+# it when nobody has been online for a while.
 cmd = "exec php cmd.php idle"
 restart = true

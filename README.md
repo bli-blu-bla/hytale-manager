@@ -55,7 +55,8 @@ Restart=on-failure
 WantedBy=multi-user.target
 ```
 
-Damit läuft nach dem Hochfahren nur das Dashboard. Der Hytale-Server startet erst per Klick, weil `start.sh` bei jedem
+Damit läuft nach dem Hochfahren nur das Dashboard. Der Hytale-Server startet erst per Klick oder, wenn so
+eingestellt, beim ersten Beitrittsversuch, weil `start.sh` bei jedem
 Start ein heruntergeladenes Update installiert.
 
 ## Mit Docker
@@ -93,10 +94,13 @@ im Serverordner schon ein `hytale-downloader-linux-amd64` mit Anmeldung, wird er
 Nichts davon läuft von selbst: Das Dashboard sucht nach neuen Versionen, installiert wird nur per Klick (oder beim
 nächsten Start, wenn schon ein Update bereitliegt).
 
-**Energiesparmodus** (Einstellungen, anfangs aus): stoppt den Server, wenn eine einstellbare Zeit lang niemand online war.
-Auf Wunsch weckt ihn ein Beitrittsversuch wieder: Der erste schlägt fehl, etwa 15 Sekunden später klappt es. Solange der
-Server schläft, horcht das Dashboard dafür auf seinem Port. Portscanner wecken ihn in der Regel nicht, die Whitelist lässt
-sich vor dem Start aber nicht prüfen. Liegt ein Update bereit, wird es beim Wecken installiert, ohne vorheriges Backup.
+**Automatisch starten und stoppen** (Einstellungen, beides anfangs aus):
+
+- **Bei einem Beitrittsversuch starten:** Gilt immer, wenn der Server aus ist, außer nach einem Absturz. Der erste Versuch
+  schlägt fehl, etwa 15 Sekunden später klappt es. Solange der Server aus ist, horcht das Dashboard dafür auf seinem Port.
+  Portscanner starten ihn in der Regel nicht, die Whitelist lässt sich vor dem Start aber nicht prüfen. Liegt ein Update
+  bereit, wird es dabei installiert, ohne vorheriges Backup.
+- **Energiesparmodus:** stoppt den Server, wenn eine einstellbare Zeit lang niemand online war.
 
 Im Serverordner legt das Dashboard zwei Ordner an: `backups/` und `updater/` (vorige Version von Server und Mods).
 

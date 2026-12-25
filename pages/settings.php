@@ -39,8 +39,7 @@ class settings extends Controller
     #[Post('/idle')]
     public function idle()
     {
-        $enabled = request()->boolean('enabled');
-        $this->idle->save($enabled, (int) request()->string('minutes'), request()->boolean('wake'));
-        return ['message' => $enabled ? 'Energiesparmodus ist an.' : 'Energiesparmodus ist aus.'];
+        $this->idle->save(request()->boolean('enabled'), (int) request()->string('minutes'), request()->boolean('wake'));
+        return ['message' => 'Einstellungen gespeichert.'];
     }
 }

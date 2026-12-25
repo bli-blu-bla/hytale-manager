@@ -8,10 +8,10 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Output\OutputInterface;
 
-#[AsCommand('idle', 'Energiesparmodus: stoppt den leeren Server und weckt ihn bei Beitrittsversuchen (läuft dauerhaft über procd)')]
+#[AsCommand('idle', 'Stoppt den leeren Server und startet ihn bei Beitrittsversuchen, wie eingestellt (läuft dauerhaft über procd)')]
 class IdleCommand extends Command
 {
-    private const int EVERY = 10;
+    private const int EVERY = 5;
 
     public function __invoke(OutputInterface $output): int
     {
@@ -32,7 +32,7 @@ class IdleCommand extends Command
             } catch (\Throwable $e) {
                 // Not the same line every few seconds.
                 if ($problem !== $e->getMessage()) {
-                    $output->writeln('Energiesparmodus: ' . $problem = $e->getMessage());
+                    $output->writeln('Fehler: ' . $problem = $e->getMessage());
                 }
                 sleep(1);
             }

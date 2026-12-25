@@ -91,20 +91,18 @@ class IdleStopTest extends TestCase
         self::assertTrue($this->idle->check());
     }
 
-    public function testOnlyWakesWhatItStoppedItself(): void
+    public function testAJoinStartsAStoppedServerWithAndWithoutPowerSaving(): void
     {
-        $this->idle->save(true, 30, true);
-        $this->server->status = ['state' => 'stopped', 'players' => [], 'idle_since' => null];
+        $this->put('stopped');
         self::assertFalse($this->idle->wakes($this->server->status()));
-
-        $this->enable();
-        $this->put();
-        $this->idle->check();
-        self::assertFalse($this->idle->wakes($this->server->status()));
-        $this->idle->save(true, 30, true);
-        self::assertTrue($this->idle->wakes($this->server->status()));
-        $this->idle->save(false, 30, true);
-        self::assertFalse($this->idle->wakes($this->server->status()));
+        foreach ([true, false] as $powerSaving) {
+            $this->idle->save($powerSaving, 30, true);
+            self::assertTrue($this->idle->wakes($this->server->status()));
+        }
+        foreach (['running', 'starting', 'stopping', 'external', 'crashed', 'failed', 'unavailable'] as $state) {
+            $this->put($state);
+            self::assertFalse($this->idle->wakes($this->server->status()), $state);
+        }
     }
 
     public function testRefusesUselessTimes(): void

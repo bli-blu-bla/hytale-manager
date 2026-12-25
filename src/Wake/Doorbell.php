@@ -6,7 +6,7 @@ use App\Hytale\IdleStop;
 use App\Hytale\Server;
 use App\Jobs\Jobs;
 
-/** Listens on the server's port while power saving has it stopped and starts it once somebody wants to join. */
+/** Listens on the server's port while it is off and starts it once somebody wants to join, if that is wanted. */
 class Doorbell
 {
     /** @var ?resource */

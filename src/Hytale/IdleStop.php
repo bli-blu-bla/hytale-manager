@@ -5,7 +5,7 @@ namespace App\Hytale;
 use App\Helper\Files;
 use App\Jobs\Jobs;
 
-/** Power saving: stops the server once nobody has been online for a while. App\Wake\Doorbell starts it again, if wanted. */
+/** Power saving: stops the server once nobody has been online for a while. Also keeps whether a join may start it (App\Wake\Doorbell). */
 class IdleStop
 {
     public const int MIN = 5;
@@ -41,24 +41,24 @@ class IdleStop
      * What the overview shows about it.
      *
      * @param array<string, mixed> $status Server::status()
-     * @return array{idle_stop_at: ?int, idle_stopped: ?array{time: int, minutes: int, wakes: bool}}
+     * @return array{idle_stop_at: ?int, idle_stopped: ?array{time: int, minutes: int}, wakes: bool}
      */
     public function status(array $status): array
     {
         $note = $status['state'] === 'stopped' ? json_decode((string) @file_get_contents($this->noteFile), true) : null;
-        $settings = $this->settings();
         // A newer log means the server has run again since.
         $current = is_array($note) && $note['log'] === $this->log->newest();
         return [
             'idle_stop_at' => $this->stopAt($status),
-            'idle_stopped' => $current ? ['time' => $note['time'], 'minutes' => $note['minutes'], 'wakes' => $settings['enabled'] && $settings['wake']] : null,
+            'idle_stopped' => $current ? ['time' => $note['time'], 'minutes' => $note['minutes']] : null,
+            'wakes' => $this->wakes($status),
         ];
     }
 
-    /** Should a join start it? Only if it was power saving that stopped it, not somebody. */
+    /** Should a join start it? Whoever stopped it, but not after a crash: that could go on forever. */
     public function wakes(array $status): bool
     {
-        return $this->status($status)['idle_stopped']['wakes'] ?? false;
+        return $status['state'] === 'stopped' && $this->settings()['wake'];
     }
 
     /** Called again and again by `cmd.php idle`. @return bool whether it stopped the server */
