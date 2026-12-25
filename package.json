@@ -1,0 +1,22 @@
+{
+  "name": "hytale-manager",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite build --watch --mode development",
+    "build": "vite build",
+    "icons": "node scripts/icons.mjs"
+  },
+  "dependencies": {
+    "@alpinejs/focus": "^3.17.4",
+    "alpinejs": "^3.16",
+    "tailwindcss": "^4.0.0"
+  },
+  "devDependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.2.0",
+    "@fontsource-variable/jetbrains-mono": "^5.3.0",
+    "@phosphor-icons/core": "^2.1.1",
+    "@tailwindcss/vite": "^4.3.3",
+    "vite": "^8.3"
+  }
+}

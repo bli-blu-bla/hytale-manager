@@ -1,0 +1,45 @@
+{
+    frankenphp {
+        # Every open console holds one thread while it waits for new output.
+        num_threads 8
+        max_threads 32
+    }
+    auto_https off
+    admin off
+    persist_config off
+    order php_server before file_server
+}
+
+http://:{$DASHBOARD_PORT:5050} {
+    bind {$DASHBOARD_BIND:0.0.0.0}
+    root * public
+    encode zstd gzip
+
+    request_body {
+        max_size 1MB
+    }
+
+    header {
+        X-Frame-Options "DENY"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "same-origin"
+        -Server
+    }
+
+    # File names carry a hash, so they never change.
+    @build path /build/assets/*
+    handle @build {
+        header Cache-Control "public, max-age=31536000, immutable"
+        file_server
+    }
+
+    # The manifest is only for PHP.
+    @hidden path /build/.vite/*
+    handle @hidden {
+        respond 404
+    }
+
+    handle {
+        php_server
+    }
+}

@@ -1,0 +1,147 @@
+import Alpine from 'alpinejs'
+import { getJson, postJson } from '../lib/http'
+
+const POLL_EVERY = 3000
+const UP = ['running', 'starting', 'stopping']
+const LABELS = {
+    running: 'Läuft',
+    starting: 'Startet',
+    stopping: 'Stoppt',
+    stopped: 'Aus',
+    crashed: 'Abgestürzt',
+    failed: 'Abgestürzt',
+    external: 'Läuft woanders',
+    unavailable: 'Nicht erreichbar',
+}
+const PLAYER_COLORS = ['#f3c26b', '#ff9b87', '#d7b4f3', '#9fe0e6', '#f6f1df', '#f2a0c4']
+
+/** State of the Hytale server on every page: polled, plus start/stop/restart. */
+export default {
+    state: null,
+    name: '',
+    error: null,
+    version: null,
+    staged: null,
+    uptime: null,
+    memory: null,
+    cpu: null,
+    exit: null,
+    players: [],
+    max_players: null,
+    /** Action under way, until its request answers. */
+    busy: null,
+
+    watch() {
+        this.refresh()
+        setInterval(() => document.visibilityState === 'visible' && this.refresh(), POLL_EVERY)
+        document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && this.refresh())
+    },
+
+    async refresh() {
+        try {
+            Object.assign(this, await getJson('/server/state'))
+        } catch {
+            Object.assign(this, { state: 'unavailable', error: 'Das Dashboard antwortet nicht.', players: [] })
+        }
+    },
+
+    async act(action) {
+        if (this.busy || !(await this.agreed(action))) return
+        this.busy = action
+        // Shown at once; the next poll brings the real state.
+        this.state = action === 'start' ? 'starting' : 'stopping'
+        try {
+            Object.assign(this, await postJson(`/server/${action}`, { install_staged: this.staged ? '1' : '' }))
+            if (action === 'stop') Alpine.store('toasts').push('Server gestoppt.')
+        } catch (error) {
+            Alpine.store('toasts').push(error.message, 'error')
+        } finally {
+            this.busy = null
+            this.refresh()
+        }
+    },
+
+    /** Asks first when players get thrown out or an update would be installed. */
+    async agreed(action) {
+        const sentences = []
+        if (action !== 'start' && this.players.length) {
+            sentences.push(`${new Intl.ListFormat('de').format(this.players)} ${this.players.length === 1 ? 'wird' : 'werden'} dabei getrennt.`)
+        }
+        if (action !== 'stop' && this.staged) {
+            sentences.push(`Dabei wird das Update auf ${this.staged} installiert, ohne vorheriges Backup der Welten.`)
+        }
+        if (!sentences.length) return true
+        const [question, label] = { start: ['Server starten?', 'Starten'], stop: ['Server stoppen?', 'Stoppen'], restart: ['Server neu starten?', 'Neu starten'] }[action]
+        return Alpine.store('confirm').ask({ message: [question, ...sentences].join(' '), label, danger: action === 'stop' })
+    },
+
+    get isUp() {
+        return UP.includes(this.state)
+    },
+
+    get canStart() {
+        return ['stopped', 'crashed', 'failed'].includes(this.state) && this.busy !== 'restart'
+    },
+
+    get label() {
+        if (this.busy === 'restart') return 'Startet neu'
+        return LABELS[this.state] ?? '\u00a0'
+    },
+
+    get sky() {
+        if (this.state === 'running' && !this.busy) return 'day'
+        return this.state === 'starting' || this.busy === 'restart' || this.busy === 'start' ? 'dawn' : 'night'
+    },
+
+    get detail() {
+        if (this.error) return this.error
+        if (this.busy === 'restart') return 'Die Welten werden gespeichert, danach startet der Server wieder.'
+        switch (this.state) {
+            case 'running': return `seit ${this.duration(this.uptime)}`
+            case 'starting': return 'Das dauert einige Sekunden.'
+            case 'stopping': return 'Die Welten werden gespeichert.'
+            case 'stopped': return 'Niemand kann beitreten.'
+            case 'external': return 'Der Server wurde nicht über das Dashboard gestartet. Beende ihn dort, dann kannst du ihn hier starten.'
+            case 'crashed':
+            case 'failed': return `Beendet mit ${typeof this.exit === 'number' ? `Code ${this.exit}` : this.exit}. Die letzten Zeilen stehen in der Konsole.`
+            default: return '\u00a0'
+        }
+    },
+
+    get memoryText() {
+        return this.memory === null ? '–' : `${(this.memory / 1024 ** 3).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} GB`
+    },
+
+    /** 100 % = one core, as in top. */
+    get cpuText() {
+        return this.cpu === null ? '–' : `${Math.round(this.cpu)} %`
+    },
+
+    get playersText() {
+        return this.max_players ? `${this.players.length} von ${this.max_players}` : String(this.players.length)
+    },
+
+    duration(seconds) {
+        const minutes = Math.floor(seconds / 60)
+        if (minutes < 1) return 'wenigen Sekunden'
+        if (minutes < 60) return `${minutes} min`
+        const hours = Math.floor(minutes / 60)
+        if (hours < 24) return `${hours} h ${minutes % 60} min`
+        return `${Math.floor(hours / 24)} T ${hours % 24} h`
+    },
+
+    color(player) {
+        let hash = 0
+        for (const char of player) hash = (hash * 31 + char.codePointAt(0)) >>> 0
+        return PLAYER_COLORS[hash % PLAYER_COLORS.length]
+    },
+
+    /** One small figure per player for the scene, spread out from the middle; drawn from numbers and fixed colours only. */
+    figures(heights, rows) {
+        const spots = [29, 37, 41, 32, 47, 23, 50, 19, 55, 9, 58, 6]
+        return this.players.slice(0, spots.length).map((player, i) => {
+            const [x, y] = [spots[i], rows - heights[spots[i]]]
+            return `<rect x="${x + 0.2}" y="${y - 1.7}" width=".6" height=".6" fill="#f0cfa8"/><rect x="${x + 0.1}" y="${y - 1.1}" width=".8" height="1.1" fill="${this.color(player)}"/>`
+        }).join('')
+    },
+}

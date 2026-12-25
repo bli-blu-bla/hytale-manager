@@ -1,0 +1,135 @@
+<?php
+
+namespace App\Hytale;
+
+use App\Procd\Procd;
+use App\Procd\ProcdException;
+
+/** The Hytale server as the dashboard sees it: state, actions and console. */
+class Server
+{
+    /** Key in process.toml. */
+    public const string KEY = 'hytale';
+
+    public function __construct(
+        private readonly Procd $procd,
+        private readonly Installation $installation,
+        private readonly LogState $log,
+    ) {}
+
+    /**
+     * `state` is procd's, refined by what it can't know: `starting` until the
+     * server reports it has booted, `external` for a server started by hand,
+     * `unavailable` when procd or the installation is missing.
+     *
+     * @return array<string, mixed>
+     */
+    public function status(): array
+    {
+        $config = $this->installation->config();
+        $status = [
+            'state' => 'unavailable',
+            'error' => null,
+            'name' => (string) (($config['ServerName'] ?? '') ?: 'Hytale Server'),
+            'version' => $this->installation->version(),
+            'staged' => $this->installation->stagedVersion(),
+            'uptime' => null,
+            'memory' => null,
+            'cpu' => null,
+            'exit' => null,
+            'players' => [],
+            'max_players' => $config['MaxPlayers'] ?? null,
+        ];
+
+        if ($problem = $this->installation->problem()) {
+            return ['error' => $problem] + $status;
+        }
+        try {
+            $info = $this->procd->get(self::KEY);
+        } catch (ProcdException $e) {
+            return ['error' => $e->userMessage()] + $status;
+        }
+
+        $state = (string) $info['state'];
+        if (!in_array($state, ['running', 'starting', 'stopping'], true)) {
+            return [
+                'state' => match (true) {
+                    $this->installation->runsElsewhere() => 'external',
+                    $state === 'exited' => 'stopped',
+                    default => $state,
+                },
+                'exit' => ($info['exit_signal'] ?? '') ?: ($info['exit_code'] ?? null),
+            ] + $status;
+        }
+
+        $log = $this->log->read((int) strtotime((string) $info['started_at']));
+        return [
+            'state' => $state === 'running' && !$log['booted'] ? 'starting' : $state,
+            'uptime' => $info['uptime_seconds'] ?? 0,
+            'memory' => $info['rss_bytes'] ?? 0,
+            'cpu' => $info['cpu_percent'] ?? 0,
+            'players' => array_values($log['players']),
+        ] + $status;
+    }
+
+    /** @param bool $installStaged the user agreed to install the waiting update */
+    public function start(bool $installStaged = false): void
+    {
+        $this->guardStart($installStaged);
+        $this->procd->start(self::KEY);
+    }
+
+    public function stop(): void
+    {
+        $this->procd->stop(self::KEY);
+    }
+
+    public function restart(bool $installStaged = false): void
+    {
+        // Before stopping: a refused start must not leave the server down.
+        $this->guardStaged($installStaged);
+        try {
+            $this->procd->stop(self::KEY);
+        } catch (ProcdException $e) {
+            if ($e->getCode() !== ProcdException::ALREADY) {
+                throw $e;
+            }
+        }
+        $this->start($installStaged);
+    }
+
+    /** @return array{lines: list<array<string, mixed>>, next: int, dropped: bool} */
+    public function console(?int $since, int $waitMs): array
+    {
+        $chunk = $this->procd->console(self::KEY, $since, 1000, $waitMs);
+        foreach ($chunk['lines'] as &$line) {
+            // Terminal colours and other control sequences mean nothing in a browser.
+            $line['text'] = preg_replace('/\e\[[0-9;?]*[A-Za-z]|[\x00-\x08\x0B-\x1F\x7F]/', '', $line['text']);
+        }
+        return $chunk;
+    }
+
+    public function send(string $command): void
+    {
+        $this->procd->input(self::KEY, $command);
+    }
+
+    private function guardStart(bool $installStaged): void
+    {
+        if ($problem = $this->installation->problem()) {
+            throw new ServerException($problem);
+        }
+        if ($this->installation->runsElsewhere()) {
+            throw new ServerException('In diesem Ordner läuft schon ein Server, der nicht über das Dashboard gestartet wurde. Beende ihn zuerst.');
+        }
+        $this->guardStaged($installStaged);
+    }
+
+    private function guardStaged(bool $installStaged): void
+    {
+        $version = $this->installation->stagedVersion();
+        if ($version !== null && !$installStaged) {
+            throw new ServerException("Das Update auf $version liegt bereit und würde beim Start installiert.", staged: $version);
+        }
+    }
+}

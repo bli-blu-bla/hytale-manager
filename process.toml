@@ -1,0 +1,29 @@
+# procd starts both processes: the dashboard and the Hytale server.
+#     procd -c process.toml
+
+[core]
+sock = "var/procd.sock"
+socket_perm = 0o600
+# HYTALE_DIR and the dashboard's address come from here.
+envfile = ".env"
+
+[[process]]
+key = "web"
+cmd = "exec frankenphp run --config Caddyfile"
+# The dashboard can't switch itself off.
+readonly = true
+restart = true
+
+[[process]]
+key = "hytale"
+cmd = 'cd "$HYTALE_DIR" && exec ./start.sh'
+# Only started from the dashboard: every start installs an update that has
+# been downloaded, so neither a boot nor a crash may start the server.
+autostart = false
+restart = false
+console = true
+console_lines = 5000
+# SIGTERM would end start.sh while the server is still saving.
+stop_command = "stop"
+stop_timeout = "60s"
+stdout = false
