@@ -31,7 +31,12 @@ class UpdaterTest extends TestCase
         $zip->addFromString('start.sh', 'new start');
         $zip->close();
         $this->downloader('case "$*" in *-print-version*) echo 0.9.0;; *) echo "50.5%"; cp src/new.zip "$3";; esac');
-        $this->updater = new Updater($this->installation, $this->server, $this->backups, "$this->dir/check.json");
+        $this->updater = $this->updater(spaceNeeded: 0); // the test machine's disk must not matter
+    }
+
+    private function updater(int $spaceNeeded): Updater
+    {
+        return new Updater($this->installation, $this->server, $this->backups, "$this->dir/check.json", spaceNeeded: $spaceNeeded);
     }
 
     private function downloader(string $script): void
@@ -113,6 +118,19 @@ class UpdaterTest extends TestCase
             $this->assertOldVersion();
             self::assertSame([], $this->server->calls);
         }
+    }
+
+    public function testTooLittleSpaceNeverStopsTheServer(): void
+    {
+        $this->server->up = true;
+        try {
+            $this->updater(spaceNeeded: PHP_INT_MAX)->install(Progress::silent());
+            self::fail('installed');
+        } catch (ServerException $e) {
+            self::assertStringContainsString('frei sein', $e->getMessage());
+        }
+        $this->assertOldVersion();
+        self::assertSame([], $this->server->calls);
     }
 
     public function testFailedBackupStartsTheOldVersionAgain(): void

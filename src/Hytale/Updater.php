@@ -26,6 +26,7 @@ class Updater
         private readonly Backups $backups,
         private readonly string $cacheFile,
         private readonly int $bootSeconds = 240,
+        private readonly int $spaceNeeded = self::SPACE_NEEDED,
     ) {}
 
     /** @return array{installed: ?string, installable: bool, latest: ?string, checked_at: ?int, ready: bool, previous: ?array{version: ?string, time: int}} */
@@ -113,8 +114,8 @@ class Updater
         if ($latest === $old) {
             throw new ServerException("Version $old ist schon die neueste.");
         }
-        if (disk_free_space($this->installation->directory) < self::SPACE_NEEDED) {
-            throw new ServerException('Für das Update müssen mindestens ' . Files::readable(self::SPACE_NEEDED) . ' frei sein.');
+        if (disk_free_space($this->installation->directory) < $this->spaceNeeded) {
+            throw new ServerException('Für das Update müssen mindestens ' . Files::readable($this->spaceNeeded) . ' frei sein.');
         }
 
         $new = $this->installation->path('updater', 'new');
