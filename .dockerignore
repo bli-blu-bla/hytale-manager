@@ -1,6 +1,7 @@
 .git
 .gitignore
-.forgejo
+.github
+docs
 .idea
 .phpunit.cache
 .env
