@@ -12,6 +12,10 @@
 
 <div class="mt-6">@include('partials.server-actions')</div>
 
+<section class="mt-6" x-show="$store.server.installable && !$store.server.working" x-cloak>
+    @include('partials.setup')
+</section>
+
 <div class="notice mt-6" x-show="$store.server.culprits.length" x-cloak>
     <x-ui.icon name="warning-circle" />
     <div class="min-w-0">

@@ -24,6 +24,8 @@ export default {
     state: null,
     name: '',
     error: null,
+    /** No server yet: the dashboard can install one */
+    installable: false,
     version: null,
     staged: null,
     uptime: null,
@@ -62,6 +64,11 @@ export default {
 
     get working() {
         return this.job?.state === 'running'
+    },
+
+    /** The device code in a sign-in link; Hytale's page asks to compare it. */
+    get signInCode() {
+        return this.job?.link ? new URL(this.job.link).searchParams.get('user_code') : null
     },
 
     /** The page's lists are rendered by the server, so they are loaded afresh once a job is through. */
@@ -121,6 +128,7 @@ export default {
     get label() {
         if (this.busy === 'restart') return 'Startet neu'
         if (this.asleep) return 'Schläft'
+        if (this.installable) return this.working ? 'Wird eingerichtet' : 'Noch kein Server'
         return LABELS[this.state] ?? '\u00a0'
     },
 
@@ -136,6 +144,7 @@ export default {
 
     get detail() {
         if (this.error) return this.error
+        if (this.installable) return this.working ? 'Du kannst die Seite offen lassen oder später wiederkommen.' : 'In diesem Ordner ist noch keiner installiert.'
         if (this.busy === 'restart') return 'Die Welten werden gespeichert, danach startet der Server wieder.'
         switch (this.state) {
             case 'running': return `seit ${this.duration(this.uptime)}`

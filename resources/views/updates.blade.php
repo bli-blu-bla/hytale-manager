@@ -2,7 +2,9 @@
 @section('title', 'Updates')
 
 @section('content')
-@if (!$ready)
+@if ($installable)
+    @include('partials.setup')
+@elseif (!$ready)
     <h2 class="section-title">Zuerst bei Hytale anmelden</h2>
     <p class="hint">Updates kommen über den offiziellen Hytale-Downloader. Er braucht einmalig die Anmeldung mit einem Hytale-Konto, dem das Spiel gehört.</p>
     <button type="button" class="btn btn-primary mt-6" :disabled="$store.actions.locked" x-on:click="$store.actions.send('/updates/signin')">Anmelden</button>

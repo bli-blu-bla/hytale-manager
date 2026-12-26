@@ -28,13 +28,14 @@ class Updater
         private readonly int $bootSeconds = 240,
     ) {}
 
-    /** @return array{installed: ?string, latest: ?string, checked_at: ?int, ready: bool, previous: ?array{version: ?string, time: int}} */
+    /** @return array{installed: ?string, installable: bool, latest: ?string, checked_at: ?int, ready: bool, previous: ?array{version: ?string, time: int}} */
     public function status(): array
     {
         $check = json_decode((string) @file_get_contents($this->cacheFile), true) ?: [];
         $previous = $this->previous();
         return [
             'installed' => $this->installation->version(),
+            'installable' => $this->installation->isNew(),
             'latest' => $check['version'] ?? null,
             'checked_at' => $check['time'] ?? null,
             'ready' => is_file($this->installation->path(self::DOWNLOADER)) && is_file($this->installation->path(self::CREDENTIALS)),
@@ -102,8 +103,10 @@ class Updater
         return 'Bei Hytale angemeldet.';
     }
 
+    /** Updates the server, or installs the first one into an empty folder. */
     public function install(Progress $progress): string
     {
+        $fresh = $this->installation->isNew();
         $progress->step('Neueste Version wird abgefragt');
         $old = $this->installation->version();
         $latest = $this->check();
@@ -117,6 +120,12 @@ class Updater
         $new = $this->installation->path('updater', 'new');
         try {
             $version = $this->prepare($new, $latest, $progress);
+            if ($fresh) {
+                // Nothing to stop, to back up or to go back to.
+                $progress->step("Version $version wird installiert");
+                $this->place($new);
+                return "Version $version ist installiert.";
+            }
             $wasUp = $this->stop($progress);
             try {
                 $backup = $this->backups->create('update', $progress);
@@ -227,6 +236,25 @@ class Updater
         $progress->step('Server wird gestoppt');
         $this->server->stop();
         return true;
+    }
+
+    /** The first installation: all or nothing, so it can simply be tried again. */
+    private function place(string $new): void
+    {
+        $moved = [];
+        try {
+            foreach (self::ITEMS as $item) {
+                if (file_exists("$new/$item")) {
+                    Files::move("$new/$item", $this->installation->path($item));
+                    $moved[] = $item;
+                }
+            }
+        } catch (\Throwable $e) {
+            foreach ($moved as $item) {
+                Files::delete($this->installation->path($item));
+            }
+            throw $e;
+        }
     }
 
     /** Moves the current files to updater/previous and the new ones into place. */

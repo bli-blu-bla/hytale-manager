@@ -1,6 +1,6 @@
 #!/bin/sh
 # Container start: as root hand storage/ and var/ to PUID:PGID, then go on as
-# that user. The Hytale folder is never changed, only checked.
+# that user. An existing server's folder is never changed here, only checked.
 set -e
 cd /app
 
@@ -9,6 +9,10 @@ if [ "$(id -u)" = "0" ]; then
     gid="${PGID:-1000}"
     mkdir -p storage var
     chown -R "$uid:$gid" storage var
+    # Docker creates a missing folder as root. Still empty, it is ours to hand over.
+    if [ -d "$HYTALE_DIR" ] && [ -z "$(ls -A "$HYTALE_DIR")" ]; then
+        chown "$uid:$gid" "$HYTALE_DIR"
+    fi
     exec env HOME=/app/var setpriv --reuid="$uid" --regid="$gid" --clear-groups -- "$0" "$@"
 fi
 

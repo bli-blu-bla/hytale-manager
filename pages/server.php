@@ -29,6 +29,14 @@ class server extends Controller
         return $this->answer();
     }
 
+    /** The first installation, into an empty folder. */
+    #[Post('/setup')]
+    public function setup()
+    {
+        $this->jobs->start('setup', 'Server wird eingerichtet');
+        return ['job' => true];
+    }
+
     private function answer(): array
     {
         $job = $this->jobs->current();

@@ -28,7 +28,7 @@ class FakeServer extends Server
     public function modLog(): ModLog { return new ModLog($this->installation); }
     public function waitUntilBooted(int $seconds): bool { return $this->up = ($this->boots)(); }
 
-    public function ask(string $command, string $pattern, int $seconds): array
+    public function ask(string $command, string $pattern, int $seconds, ?\Closure $onLine = null): array
     {
         $this->calls[] = $command;
         if (!$this->up) {

@@ -14,6 +14,20 @@ class Installation
         return implode('/', [$this->directory, ...$parts]);
     }
 
+    /** No server yet, so one can be installed here without overwriting anything. */
+    public function isNew(): bool
+    {
+        if ($this->directory === '' || !is_dir($this->directory)) {
+            return false;
+        }
+        foreach (['start.sh', 'Assets.zip', 'Server/HytaleServer.jar', 'Server/universe'] as $file) {
+            if (file_exists($this->path($file))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** What is missing to run the server at all; null when complete. */
     public function problem(): ?string
     {

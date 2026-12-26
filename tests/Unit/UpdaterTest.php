@@ -2,7 +2,9 @@
 
 namespace Tests\Unit;
 
+use App\Helper\Files;
 use App\Hytale\ServerException;
+use App\Hytale\Setup;
 use App\Hytale\Updater;
 use App\Jobs\Progress;
 use PHPUnit\Framework\TestCase;
@@ -124,6 +126,45 @@ class UpdaterTest extends TestCase
         }
         $this->assertOldVersion();
         self::assertSame(['stop', 'start 0.8.3'], $this->server->calls);
+    }
+
+    public function testInstallsIntoAnEmptyFolder(): void
+    {
+        $this->emptyFolder();
+        self::assertTrue($this->installation->isNew());
+
+        $this->updater->install(Progress::silent());
+
+        self::assertSame([], $this->server->calls);
+        self::assertNull($this->installation->problem());
+        self::assertSame(['0.9.0', 'new assets', 'new start', false], [
+            $this->installation->version(), $this->get('Assets.zip'), $this->get('start.sh'), $this->get('Server/config.json'),
+        ]);
+        self::assertNull($this->updater->status()['previous']);
+        self::assertFalse($this->installation->isNew());
+    }
+
+    public function testSetupInstallsStartsAndSignsTheServerIn(): void
+    {
+        $this->emptyFolder();
+        $this->put('.hytale-downloader-credentials.json', 'there');
+
+        (new Setup($this->installation, $this->updater, $this->server))->run(Progress::silent());
+
+        self::assertSame(['start 0.9.0', 'auth login device', 'auth persistence Encrypted'], $this->server->calls);
+    }
+
+    public function testSetupNeverTouchesAnExistingServer(): void
+    {
+        $this->expectExceptionMessage('schon ein Server');
+        (new Setup($this->installation, $this->updater, $this->server))->run(Progress::silent());
+    }
+
+    private function emptyFolder(): void
+    {
+        foreach (['Server', 'Assets.zip', 'start.sh'] as $item) {
+            Files::delete("$this->dir/$item");
+        }
     }
 
     public function testExpiredLoginIsReported(): void

@@ -30,6 +30,7 @@ class Server
         $status = [
             'state' => 'unavailable',
             'error' => null,
+            'installable' => false,
             'name' => (string) (($config['ServerName'] ?? '') ?: 'Hytale Server'),
             'version' => $this->installation->version(),
             'staged' => $this->installation->stagedVersion(),
@@ -43,6 +44,9 @@ class Server
             'max_players' => $config['MaxPlayers'] ?? null,
         ];
 
+        if ($this->installation->isNew()) {
+            return ['installable' => true] + $status;
+        }
         if ($problem = $this->installation->problem()) {
             return ['error' => $problem] + $status;
         }
@@ -136,9 +140,10 @@ class Server
     /**
      * Sends a command and waits for the line of the answer that matches.
      *
+     * @param ?\Closure(string): void $onLine sees the lines before it
      * @return array<int, string> the regex match
      */
-    public function ask(string $command, string $pattern, int $seconds): array
+    public function ask(string $command, string $pattern, int $seconds, ?\Closure $onLine = null): array
     {
         if ($this->status()['state'] !== 'running') {
             throw new ServerException('Dafür muss der Server laufen.');
@@ -149,7 +154,11 @@ class Server
             $chunk = $this->console($cursor, 1000);
             $cursor = $chunk['next'];
             foreach ($chunk['lines'] as $line) {
-                if ($line['stream'] !== 'stdin' && preg_match($pattern, trim($line['text']), $match)) {
+                if ($line['stream'] === 'stdin') {
+                    continue;
+                }
+                $onLine && $onLine(trim($line['text']));
+                if (preg_match($pattern, trim($line['text']), $match)) {
                     return $match;
                 }
             }

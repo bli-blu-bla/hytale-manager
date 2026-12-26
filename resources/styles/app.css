@@ -82,6 +82,10 @@
     .job-bar { @apply mt-4 h-2 overflow-hidden bg-deep; }
     .job-bar > span { @apply block h-full bg-grass; transition: width .4s; }
     .job-bar-open > span { animation: job 1.6s ease-in-out infinite alternate; }
+    /* Sign-in code, one block per character: easier to compare. Inline, so it is copied as one word. */
+    .code-tiles { @apply mt-2 max-w-md font-mono text-xl font-bold whitespace-nowrap text-torch select-all sm:text-3xl; }
+    .code-tiles > span { @apply mr-[1.2%] inline-block w-[10.5%] rounded bg-deep text-center leading-11 sm:leading-14; }
+    .code-tiles > .code-dash { @apply w-[4%] bg-transparent text-dim; }
     @keyframes job { from { transform: translateX(0) } to { transform: translateX(233%) } }
 
     /* The world */

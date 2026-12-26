@@ -4,6 +4,7 @@ namespace App\Commands;
 
 use App\Hytale\Backups;
 use App\Hytale\ServerException;
+use App\Hytale\Setup;
 use App\Hytale\Updater;
 use App\Hytale\Worlds;
 use App\Jobs\Jobs;
@@ -37,6 +38,7 @@ class JobCommand extends Command
         $params = $job['params'];
         try {
             $result = match ($job['type']) {
+                'setup' => service(Setup::class)->run($progress),
                 'update' => service(Updater::class)->install($progress),
                 'rollback' => service(Updater::class)->rollback($progress),
                 'downloader' => service(Updater::class)->signIn($progress),
