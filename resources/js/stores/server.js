@@ -14,6 +14,10 @@ const LABELS = {
     unavailable: 'Nicht erreichbar',
 }
 const PLAYER_COLORS = ['#f3c26b', '#ff9b87', '#d7b4f3', '#9fe0e6', '#f6f1df', '#f2a0c4']
+const HAIR_COLORS = ['#7a4a2e', '#3a4468', '#e8d28c', '#a4492f', '#2f2a2c']
+
+/** A number that stays the same for a name. */
+const hashOf = (name) => [...name].reduce((hash, char) => (hash * 31 + char.codePointAt(0)) >>> 0, 0)
 
 /** State of the Hytale server on every page: polled, plus start/stop/restart. */
 export default {
@@ -188,9 +192,7 @@ export default {
     },
 
     color(player) {
-        let hash = 0
-        for (const char of player) hash = (hash * 31 + char.codePointAt(0)) >>> 0
-        return PLAYER_COLORS[hash % PLAYER_COLORS.length]
+        return PLAYER_COLORS[hashOf(player) % PLAYER_COLORS.length]
     },
 
     /** One small figure per player for the scene, spread out from the middle; drawn from numbers and fixed colours only. */
@@ -198,7 +200,14 @@ export default {
         const spots = [29, 37, 41, 32, 47, 23, 50, 19, 55, 9, 58, 6]
         return this.players.slice(0, spots.length).map((player, i) => {
             const [x, y] = [spots[i], rows - heights[spots[i]]]
-            return `<rect x="${x + 0.2}" y="${y - 1.7}" width=".6" height=".6" fill="#f0cfa8"/><rect x="${x + 0.1}" y="${y - 1.1}" width=".8" height="1.1" fill="${this.color(player)}"/>`
+            const hair = HAIR_COLORS[(hashOf(player) >>> 3) % HAIR_COLORS.length]
+            // left, above the ground, width, height, colour
+            return [
+                [0.16, 0.42, 0.27, 0.42, '#43424f'], [0.57, 0.42, 0.27, 0.42, '#43424f'],
+                [0.07, 1.26, 0.87, 0.84, this.color(player)], [0.67, 1.26, 0.27, 0.84, '#0000001f'], [0.07, 0.66, 0.87, 0.15, '#5b4030'],
+                [0.04, 2.1, 0.93, 0.84, '#f2cfa8'], [-0.05, 2.22, 1.11, 0.33, hair], [-0.05, 1.89, 0.24, 0.39, hair],
+                [0.31, 1.74, 0.15, 0.21, '#33394a'], [0.67, 1.74, 0.15, 0.21, '#33394a'],
+            ].map(([left, up, width, height, fill]) => `<rect x="${x + left}" y="${y - up}" width="${width}" height="${height}" fill="${fill}"/>`).join('')
         }).join('')
     },
 }

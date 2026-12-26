@@ -88,16 +88,19 @@
     .scene {
         --sky: #14243a; --far: #1b3044; --grass: #31543f; --dirt: #35302f; --stone: #29333b; --ore: #3b4a52;
         --leaf: #274636; --trunk: #2e2a2a; --water: #1d3f58; --sand: #56523f; --sun: #dfe6ea; --stars: 1;
+        --cloud: #1c2f46; --snow: #3a566c; --ruin: #35424c; --window: #ffd98a; --petals: .35;
         @apply relative h-72 overflow-hidden rounded-lg md:h-80;
         background: var(--sky); transition: background 1.2s;
     }
     .scene[data-sky='dawn'] {
         --sky: #6a4a68; --far: #573f5e; --grass: #5d7a48; --dirt: #5a4038; --stone: #453f49; --ore: #6b5a55;
         --leaf: #48683f; --trunk: #46332f; --water: #7d5b74; --sand: #a38461; --sun: #ffc27a; --stars: .35;
+        --cloud: #8a5f7a; --snow: #b98d92; --ruin: #62555e; --window: #ffd98a; --petals: .7;
     }
     .scene[data-sky='day'] {
         --sky: #256c8c; --far: #3a7f97; --grass: #86c25a; --dirt: #7a5a43; --stone: #5c6a72; --ore: #d9a94e;
         --leaf: #4f9348; --trunk: #5b412f; --water: #3f9fc4; --sand: #dcc48a; --sun: #ffe08a; --stars: 0;
+        --cloud: #4c8aa3; --snow: #9cc4cc; --ruin: #7f9096; --window: #ffe08a; --petals: 1;
     }
     .scene-svg { @apply absolute inset-0 size-full; }
     .scene-svg rect, .scene-svg path { transition: fill 1.2s; }
@@ -105,6 +108,17 @@
     .scene-sun { fill: var(--sun); } .scene-far { fill: var(--far); } .scene-trunk { fill: var(--trunk); }
     .scene-leaf { fill: var(--leaf); } .scene-water { fill: var(--water); } .scene-stone { fill: var(--stone); }
     .scene-dirt { fill: var(--dirt); } .scene-grass { fill: var(--grass); } .scene-sand { fill: var(--sand); } .scene-ore { fill: var(--ore); }
+    .scene-cloud { fill: var(--cloud); @apply max-sm:hidden; } .scene-snow { fill: var(--snow); } .scene-window { fill: var(--window); }
+    .scene-ruin { fill: var(--ruin); } .scene-flowers { opacity: var(--petals); transition: opacity 1.2s; }
+    /* Lighter and darker sides of the same things, so they follow the time of day. */
+    .scene-leaf-light { fill: color-mix(in srgb, var(--leaf) 80%, #d6f27a); }
+    .scene-leaf-dark { fill: color-mix(in srgb, var(--leaf) 75%, #0c3038); }
+    .scene-grass-light { fill: color-mix(in srgb, var(--grass) 78%, #e4f59a); }
+    .scene-ore-light { fill: color-mix(in srgb, var(--ore) 75%, #fff); }
+    .scene-glint { fill: color-mix(in srgb, var(--water) 60%, #fff); }
+    .scene-ruin-dark { fill: color-mix(in srgb, var(--ruin) 88%, #000); }
+    .scene-ruin-light { fill: color-mix(in srgb, var(--ruin) 82%, #fff); }
+    .scene-shade { fill: #000; opacity: .18; }
     .scene-title { @apply text-5xl font-extrabold tracking-tight md:text-6xl; }
 
     /* Console */
